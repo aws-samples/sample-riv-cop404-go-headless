@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="912" height="612" viewBox="0 0 912 612" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="The software factory from goal to release">
+<defs><marker id="f0-o" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF9900"/></marker><marker id="f0-b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0052CC"/></marker><marker id="f0-r" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#de350b"/></marker><marker id="f0-d" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#232F3E"/></marker><marker id="f0-g" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a96a8"/></marker></defs>
+<text x="0" y="13" font-size="8.5" fill="#6b7a90" text-anchor="start" font-weight="700">THE SOFTWARE FACTORY: ONE GOAL IN, ONE REVIEWED RELEASE OUT</text>
+<rect x="0" y="40" width="170" height="196" rx="5" fill="#232F3E" stroke="#232F3E" stroke-width="1.2"/>
+<text x="85" y="62" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="600">your laptop</text>
+<text x="85" y="75" font-size="8.5" fill="#c9d2de" text-anchor="middle" font-weight="normal">cli.py or test.py</text>
+<rect x="7.0" y="88" width="156" height="18" rx="9" fill="#3d5068" stroke="#51657f" stroke-width="1"/>
+<text x="85" y="100" font-size="8" fill="#e0e6ed" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">uv run cli.py &quot;goal&quot;</text>
+<rect x="7.0" y="110" width="156" height="18" rx="9" fill="#3d5068" stroke="#51657f" stroke-width="1"/>
+<text x="85" y="122" font-size="8" fill="#e0e6ed" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">boto3 signs SigV4</text>
+<rect x="7.0" y="132" width="156" height="18" rx="9" fill="#3d5068" stroke="#51657f" stroke-width="1"/>
+<text x="85" y="144" font-size="8" fill="#e0e6ed" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">start a stage, then poll</text>
+<rect x="7.0" y="154" width="156" height="18" rx="9" fill="#3d5068" stroke="#51657f" stroke-width="1"/>
+<text x="85" y="166" font-size="8" fill="#e0e6ed" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">prints STAGE and DONE</text>
+<rect x="7.0" y="176" width="156" height="18" rx="9" fill="#3d5068" stroke="#51657f" stroke-width="1"/>
+<text x="85" y="188" font-size="8" fill="#e0e6ed" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">retries Bedrock errors 3x</text>
+<rect x="7.0" y="198" width="156" height="18" rx="9" fill="#3d5068" stroke="#51657f" stroke-width="1"/>
+<text x="85" y="210" font-size="8" fill="#e0e6ed" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">holds the round loop</text>
+<line x1="172" y1="83" x2="212" y2="83" stroke="#FF9900" stroke-width="1.4" marker-end="url(#f0-o)"/>
+<text x="192" y="77" font-size="8" fill="#9a5b00" text-anchor="middle" font-weight="600">SigV4</text>
+<rect x="214" y="24" width="698" height="364" rx="8" fill="#f8f9fb" stroke="#dfe1e6" stroke-width="1.2"/>
+<text x="230" y="42" font-size="8.5" fill="#6b7a90" text-anchor="start" font-weight="700">AMAZON BEDROCK AGENTCORE RUNTIME  ·  ONE microVM PER WORK ITEM</text>
+<text x="230" y="56" font-size="8.5" fill="#44546f" text-anchor="start" font-weight="normal">every call carries runtimeSessionId = sdlc-&lt;uuid&gt;, so every stage lands in the same microVM</text>
+<rect x="230" y="64" width="664" height="36" rx="5" fill="#232F3E" stroke="#232F3E" stroke-width="1.2"/>
+<text x="562" y="79" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="600">agent.py  ·  @app.entrypoint</text>
+<text x="562" y="93" font-size="8.5" fill="#c9d2de" text-anchor="middle" font-weight="normal">stage: start that agent as a background task   ·   status: return new progress   ·   read: return one file</text>
+<rect x="230.0" y="140" width="100" height="50" rx="5" fill="#232F3E" stroke="#232F3E" stroke-width="1.2"/>
+<text x="280.0" y="162" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="600">1 · Plan</text>
+<text x="280.0" y="175" font-size="8.5" fill="#c9d2de" text-anchor="middle" font-weight="normal">planner agent</text>
+<rect x="230.0" y="198" width="100" height="18" rx="9" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1"/>
+<text x="280.0" y="210" font-size="8" fill="#1a1a2e" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">read, write, web</text>
+<rect x="230.0" y="220" width="100" height="18" rx="9" fill="#e3fcef" stroke="#abf5d1" stroke-width="1"/>
+<text x="280.0" y="232" font-size="8" fill="#1a1a2e" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">requirements, spec</text>
+<line x1="331.0" y1="165" x2="341.8" y2="165" stroke="#232F3E" stroke-width="1.4" marker-end="url(#f0-d)"/>
+<rect x="342.8" y="140" width="100" height="50" rx="5" fill="#232F3E" stroke="#232F3E" stroke-width="1.2"/>
+<text x="392.8" y="162" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="600">2 · Build</text>
+<text x="392.8" y="175" font-size="8.5" fill="#c9d2de" text-anchor="middle" font-weight="normal">builder agent</text>
+<rect x="342.8" y="198" width="100" height="18" rx="9" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1"/>
+<text x="392.8" y="210" font-size="8" fill="#1a1a2e" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">all tools, memory</text>
+<rect x="342.8" y="220" width="100" height="18" rx="9" fill="#e3fcef" stroke="#abf5d1" stroke-width="1"/>
+<text x="392.8" y="232" font-size="8" fill="#1a1a2e" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">code, README</text>
+<line x1="443.8" y1="165" x2="454.6" y2="165" stroke="#232F3E" stroke-width="1.4" marker-end="url(#f0-d)"/>
+<rect x="455.6" y="140" width="100" height="50" rx="5" fill="#232F3E" stroke="#232F3E" stroke-width="1.2"/>
+<text x="505.6" y="162" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="600">3 · Test</text>
+<text x="505.6" y="175" font-size="8.5" fill="#c9d2de" text-anchor="middle" font-weight="normal">tester agent</text>
+<rect x="455.6" y="198" width="100" height="18" rx="9" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1"/>
+<text x="505.6" y="210" font-size="8" fill="#1a1a2e" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">all tools</text>
+<rect x="455.6" y="220" width="100" height="18" rx="9" fill="#e3fcef" stroke="#abf5d1" stroke-width="1"/>
+<text x="505.6" y="232" font-size="8" fill="#1a1a2e" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">tests, test report</text>
+<line x1="556.6" y1="165" x2="567.4" y2="165" stroke="#232F3E" stroke-width="1.4" marker-end="url(#f0-d)"/>
+<rect x="568.4" y="140" width="100" height="50" rx="5" fill="#232F3E" stroke="#232F3E" stroke-width="1.2"/>
+<text x="618.4" y="162" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="600">4 · Review</text>
+<text x="618.4" y="175" font-size="8.5" fill="#c9d2de" text-anchor="middle" font-weight="normal">reviewer agent</text>
+<rect x="568.4" y="198" width="100" height="18" rx="9" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1"/>
+<text x="618.4" y="210" font-size="8" fill="#1a1a2e" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">read, shell only</text>
+<rect x="568.4" y="220" width="100" height="18" rx="9" fill="#e3fcef" stroke="#abf5d1" stroke-width="1"/>
+<text x="618.4" y="232" font-size="8" fill="#1a1a2e" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">review, verdict</text>
+<line x1="669.4" y1="165" x2="680.2" y2="165" stroke="#232F3E" stroke-width="1.4" marker-end="url(#f0-d)"/>
+<rect x="681.2" y="140" width="100" height="50" rx="5" fill="#fffae6" stroke="#f5c56b" stroke-width="1.2"/>
+<text x="731.2" y="162" font-size="10" fill="#1a1a2e" text-anchor="middle" font-weight="600">5 · You approve</text>
+<text x="731.2" y="175" font-size="8" fill="#44546f" text-anchor="middle" font-weight="normal">yes or no in cli.py</text>
+<rect x="681.2" y="198" width="100" height="18" rx="9" fill="#fffae6" stroke="#f5c56b" stroke-width="1"/>
+<text x="731.2" y="210" font-size="8" fill="#1a1a2e" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">APPROVED first</text>
+<rect x="681.2" y="220" width="100" height="18" rx="9" fill="#fffae6" stroke="#f5c56b" stroke-width="1"/>
+<text x="731.2" y="232" font-size="8" fill="#1a1a2e" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">nothing ships early</text>
+<line x1="782.2" y1="165" x2="793.0" y2="165" stroke="#232F3E" stroke-width="1.4" marker-end="url(#f0-d)"/>
+<rect x="794.0" y="140" width="100" height="50" rx="5" fill="#232F3E" stroke="#232F3E" stroke-width="1.2"/>
+<text x="844.0" y="162" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="600">6 · Release</text>
+<text x="844.0" y="175" font-size="8.5" fill="#c9d2de" text-anchor="middle" font-weight="normal">release agent</text>
+<rect x="794.0" y="198" width="100" height="18" rx="9" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1"/>
+<text x="844.0" y="210" font-size="8" fill="#1a1a2e" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">read, write, shell</text>
+<rect x="794.0" y="220" width="100" height="18" rx="9" fill="#e3fcef" stroke="#abf5d1" stroke-width="1"/>
+<text x="844.0" y="232" font-size="8" fill="#1a1a2e" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">release.md</text>
+<path d="M618.4 139 C618.4 112 392.8 112 392.8 139" fill="none" stroke="#de350b" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#f0-r)"/>
+<rect x="401.6" y="111" width="208" height="12" rx="0" fill="#f8f9fb" stroke="#f8f9fb" stroke-width="0"/>
+<text x="505.6" y="120" font-size="8.5" fill="#de350b" text-anchor="middle" font-weight="700">REVISION NEEDED · AT MOST 3 ROUNDS</text>
+<text x="280.0" y="132" font-size="8" fill="#6b7a90" text-anchor="middle" font-weight="normal">your goal</text>
+<rect x="230" y="250" width="664" height="18" rx="9" fill="#fffae6" stroke="#f5c56b" stroke-width="1"/>
+<text x="562" y="262" font-size="8.5" fill="#1a1a2e" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">/tmp/factory/&lt;work item&gt;   one workspace, read and written by every stage in turn</text>
+<rect x="230" y="280" width="664" height="96" rx="8" fill="#232F3E" stroke="#232F3E" stroke-width="0"/>
+<text x="246" y="298" font-size="8.5" fill="#FF9900" text-anchor="start" font-weight="700">GUARDS THAT KEEP A STAGE FROM HANGING</text>
+<text x="246" y="316" font-size="9.5" fill="#ffffff" text-anchor="start" font-weight="normal">A stage never runs a command that does not return. It starts a test server in the background with a timeout.</text>
+<text x="246" y="332" font-size="9.5" fill="#ffffff" text-anchor="start" font-weight="normal">A stage that sends nothing for 10 minutes fails with a reason. No stage runs longer than 80 minutes.</text>
+<text x="246" y="348" font-size="9.5" fill="#ffffff" text-anchor="start" font-weight="normal">An MCP server whose command the runtime does not have is skipped, so it cannot fail every stage.</text>
+<text x="246" y="364" font-size="9.5" fill="#ffffff" text-anchor="start" font-weight="normal">Every tool call is logged and streamed, so a quiet stage still shows what it is running.</text>
+<text x="214" y="476" font-size="8.5" fill="#6b7a90" text-anchor="start" font-weight="700">THE RUNTIME SIGNS EACH OF THESE CALLS WITH SigV4, AS ITS EXECUTION ROLE</text>
+<rect x="214" y="412" width="222" height="48" rx="5" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1.2"/>
+<text x="325" y="432" font-size="10" fill="#1a1a2e" text-anchor="middle" font-weight="600">Amazon Bedrock</text>
+<text x="325" y="446" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">Claude Sonnet 5 runs every agent</text>
+<rect x="452" y="412" width="222" height="48" rx="5" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1.2"/>
+<text x="563" y="432" font-size="10" fill="#1a1a2e" text-anchor="middle" font-weight="600">AWS MCP Server</text>
+<text x="563" y="446" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">AWS documentation and AWS APIs</text>
+<rect x="690" y="412" width="222" height="48" rx="5" fill="#FF9900" stroke="#FF9900" stroke-width="1.2"/>
+<text x="801" y="432" font-size="10" fill="#1a1a2e" text-anchor="middle" font-weight="600">Amazon CloudWatch</text>
+<text x="801" y="446" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">metrics, X-Ray traces, logs</text>
+<line x1="325" y1="390" x2="325" y2="410" stroke="#0052CC" stroke-width="1.4" marker-end="url(#f0-b)"/>
+<line x1="563" y1="390" x2="563" y2="410" stroke="#0052CC" stroke-width="1.4" marker-end="url(#f0-b)"/>
+<line x1="801" y1="390" x2="801" y2="410" stroke="#FF9900" stroke-width="1.4" marker-end="url(#f0-o)"/>
+<path d="M85 238 L85 492 L801 492 L801 462" fill="none" stroke="#FF9900" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#f0-o)"/>
+<rect x="96" y="486" width="262" height="12" rx="0" fill="#ffffff" stroke="#ffffff" stroke-width="0"/>
+<text x="100" y="495" font-size="8" fill="#9a5b00" text-anchor="start" font-weight="normal">cli.py sends its own spans and the human-gate decisions too</text>
+<rect x="0" y="504" width="912" height="108" rx="8" fill="#232F3E" stroke="#232F3E" stroke-width="0"/>
+<text x="16" y="524" font-size="8.5" fill="#FF9900" text-anchor="start" font-weight="700">AGENTIC SDLC AUDIT TRAIL · OPENTELEMETRY · ON BY DEFAULT</text>
+<rect x="16" y="534" width="124.0" height="18" rx="9" fill="#3d5068" stroke="#51657f" stroke-width="1"/>
+<text x="78.0" y="546" font-size="8" fill="#e0e6ed" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">factory.stage.duration</text>
+<rect x="148.0" y="534" width="114.0" height="18" rx="9" fill="#3d5068" stroke="#51657f" stroke-width="1"/>
+<text x="205.0" y="546" font-size="8" fill="#e0e6ed" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">factory.stage.tokens</text>
+<rect x="270.0" y="534" width="114.0" height="18" rx="9" fill="#3d5068" stroke="#51657f" stroke-width="1"/>
+<text x="327.0" y="546" font-size="8" fill="#e0e6ed" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">factory.stage.cycles</text>
+<rect x="392.0" y="534" width="104.0" height="18" rx="9" fill="#3d5068" stroke="#51657f" stroke-width="1"/>
+<text x="444.0" y="546" font-size="8" fill="#e0e6ed" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">factory.stage.runs</text>
+<rect x="504.0" y="534" width="129.0" height="18" rx="9" fill="#3d5068" stroke="#51657f" stroke-width="1"/>
+<text x="568.5" y="546" font-size="8" fill="#e0e6ed" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">factory.review.verdicts</text>
+<rect x="641.0" y="534" width="84.0" height="18" rx="9" fill="#3d5068" stroke="#51657f" stroke-width="1"/>
+<text x="683.0" y="546" font-size="8" fill="#e0e6ed" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">factory.rounds</text>
+<rect x="733.0" y="534" width="139.0" height="18" rx="9" fill="#3d5068" stroke="#51657f" stroke-width="1"/>
+<text x="802.5" y="546" font-size="8" fill="#e0e6ed" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">factory.release.decisions</text>
+<text x="16" y="572" font-size="9.5" fill="#ffffff" text-anchor="start" font-weight="normal">Metrics go to CloudWatch through its OTLP endpoint, and you query them in Query Studio. Spans factory.run, call.&lt;stage&gt;</text>
+<text x="16" y="588" font-size="9.5" fill="#ffffff" text-anchor="start" font-weight="normal">and stage.&lt;stage&gt; go to X-Ray. Each stage start, tool call, and stage end is a line in the runtime log group.</text>
+<text x="16" y="604" font-size="9.5" fill="#c9d2de" text-anchor="start" font-weight="normal">Every call is signed with SigV4. Nothing issues a token, and no identity provider takes part.</text>
+</svg>

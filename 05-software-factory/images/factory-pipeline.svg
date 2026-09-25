@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="912" height="330" viewBox="0 0 912 330" xmlns="http://www.w3.org/2000/svg" role="img">
+<defs><marker id="f2-g" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#8a96a8"/></marker><marker id="f2-o" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF9900"/></marker><marker id="f2-b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0052CC"/></marker><marker id="f2-r" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#de350b"/></marker><marker id="f2-gr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e7e34"/></marker><marker id="f2-d" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#232F3E"/></marker></defs>
+<polygon points="0.0,22 126.3,22 136.3,36.0 126.3,50 0.0,50" fill="#FF9900"/>
+<text x="68.15" y="39.6" font-size="10" fill="#232F3E" text-anchor="middle" font-weight="700">Plan</text>
+<polygon points="129.3,22 255.60000000000002,22 265.6,36.0 255.60000000000002,50 129.3,50 139.3,36.0" fill="#FF9900"/>
+<text x="197.45000000000002" y="39.6" font-size="10" fill="#232F3E" text-anchor="middle" font-weight="700">Specify</text>
+<polygon points="258.6,22 384.90000000000003,22 394.90000000000003,36.0 384.90000000000003,50 258.6,50 268.6,36.0" fill="#FF9900"/>
+<text x="326.75" y="39.6" font-size="10" fill="#232F3E" text-anchor="middle" font-weight="700">Implement</text>
+<polygon points="387.90000000000003,22 514.2,22 524.2,36.0 514.2,50 387.90000000000003,50 397.90000000000003,36.0" fill="#FF9900"/>
+<text x="456.05" y="39.6" font-size="10" fill="#232F3E" text-anchor="middle" font-weight="700">Test</text>
+<polygon points="517.2,22 643.5,22 653.5,36.0 643.5,50 517.2,50 527.2,36.0" fill="#FF9900"/>
+<text x="585.35" y="39.6" font-size="10" fill="#232F3E" text-anchor="middle" font-weight="700">Review</text>
+<polygon points="646.5,22 772.8,22 782.8,36.0 772.8,50 646.5,50 656.5,36.0" fill="#FF9900"/>
+<text x="714.65" y="39.6" font-size="10" fill="#232F3E" text-anchor="middle" font-weight="700">Deploy</text>
+<polygon points="775.8000000000001,22 902.1,22 912.1,36.0 902.1,50 775.8000000000001,50 785.8000000000001,36.0" fill="#FF9900"/>
+<text x="843.95" y="39.6" font-size="10" fill="#232F3E" text-anchor="middle" font-weight="700">Operate</text>
+<path d="M843.95 21 C843.95 4 68.15 4 68.15 21" fill="none" stroke="#8a96a8" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#f2-g)"/>
+<rect x="336" y="3" width="240" height="12" fill="#ffffff"/>
+<text x="456" y="12" font-size="9" fill="#6b7a90" text-anchor="middle" font-weight="normal">production feedback returns to planning</text>
+<rect x="0" y="78" width="180" height="166" rx="5" fill="#232F3E" stroke="#232F3E" stroke-width="1.2"/>
+<text x="90" y="100" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="600">pipeline.py</text>
+<text x="90" y="113" font-size="8.5" fill="#c9d2de" text-anchor="middle" font-weight="normal">runs on your laptop</text>
+<rect x="39.8" y="124" width="100.4" height="18" rx="9.0" fill="#3d5068" stroke="#51657f" stroke-width="1"/><text x="90" y="136.0" font-size="8.5" fill="#e0e6ed" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">boto3 signs SigV4</text>
+<rect x="47.6" y="146" width="84.8" height="18" rx="9.0" fill="#3d5068" stroke="#51657f" stroke-width="1"/><text x="90" y="158.0" font-size="8.5" fill="#e0e6ed" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">one session id</text>
+<rect x="24.2" y="168" width="131.6" height="18" rx="9.0" fill="#3d5068" stroke="#51657f" stroke-width="1"/><text x="90" y="180.0" font-size="8.5" fill="#e0e6ed" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">for attempt in range(3)</text>
+<rect x="204" y="78" width="708" height="166" rx="8" fill="#f8f9fb" stroke="#dfe1e6" stroke-width="1.2"/>
+<text x="220" y="94" font-size="8" fill="#6b7a90" text-anchor="start" font-weight="700">ONE RUNTIME, ONE runtimeSessionId</text>
+<rect x="220" y="118" width="198" height="44" rx="5" fill="#232F3E" stroke="#232F3E" stroke-width="1.2"/><text x="319.0" y="137.0" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="600">planner</text><text x="319.0" y="149.0" font-size="8.5" fill="#c9d2de" text-anchor="middle" font-weight="normal">writes spec.md</text>
+<rect x="271.4" y="170" width="95.2" height="18" rx="9.0" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1"/><text x="319.0" y="182.0" font-size="8.5" fill="#1a1a2e" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">read, write, web</text>
+<rect x="292.2" y="192" width="53.6" height="18" rx="9.0" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1"/><text x="319.0" y="204.0" font-size="8.5" fill="#1a1a2e" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">no shell</text>
+<rect x="458" y="118" width="198" height="44" rx="5" fill="#232F3E" stroke="#232F3E" stroke-width="1.2"/><text x="557.0" y="137.0" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="600">implementer</text><text x="557.0" y="149.0" font-size="8.5" fill="#c9d2de" text-anchor="middle" font-weight="normal">edits the repo</text>
+<rect x="517.2" y="170" width="79.6" height="18" rx="9.0" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1"/><text x="557.0" y="182.0" font-size="8.5" fill="#1a1a2e" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">all built-ins</text>
+<rect x="501.6" y="192" width="110.8" height="18" rx="9.0" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1"/><text x="557.0" y="204.0" font-size="8.5" fill="#1a1a2e" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">own harness session</text>
+<rect x="696" y="118" width="198" height="44" rx="5" fill="#232F3E" stroke="#232F3E" stroke-width="1.2"/><text x="795.0" y="137.0" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="600">reviewer</text><text x="795.0" y="149.0" font-size="8.5" fill="#c9d2de" text-anchor="middle" font-weight="normal">grades the diff</text>
+<rect x="739.6" y="170" width="110.8" height="18" rx="9.0" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1"/><text x="795.0" y="182.0" font-size="8.5" fill="#1a1a2e" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">read and shell only</text>
+<rect x="763.0" y="192" width="64.0" height="18" rx="9.0" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1"/><text x="795.0" y="204.0" font-size="8.5" fill="#1a1a2e" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">memory off</text>
+<line x1="421" y1="140.0" x2="455" y2="140.0" stroke="#232F3E" stroke-width="1.4" marker-end="url(#f2-d)"/>
+<line x1="659" y1="140.0" x2="693" y2="140.0" stroke="#232F3E" stroke-width="1.4" marker-end="url(#f2-d)"/>
+<line x1="182" y1="140.0" x2="200" y2="140.0" stroke="#FF9900" stroke-width="1.4" marker-end="url(#f2-o)"/>
+<path d="M795.0 117 C795.0 96 557.0 96 557.0 117" fill="none" stroke="#de350b" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#f2-r)"/>
+<text x="676.0" y="94" font-size="8.5" fill="#de350b" text-anchor="middle" font-weight="700">REVISION NEEDED</text>
+<rect x="220" y="220" width="676" height="16" rx="8" fill="#fffae6" stroke="#f5c56b" stroke-width="1"/>
+<text x="558" y="231.5" font-size="8.5" fill="#1a1a2e" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">/mnt/workspace  shared by all three stages, because the session id is shared</text>
+<rect x="0" y="258" width="912" height="68" rx="8" fill="#232F3E" stroke="#232F3E" stroke-width="0"/>
+<text x="16" y="278" font-size="8.5" fill="#FF9900" text-anchor="start" font-weight="700">NO GRAPH ENGINE</text>
+<text x="16" y="296" font-size="10" fill="#ffffff" text-anchor="start" font-weight="normal">Each stage is one network call, so the loop is a for statement in the driver. The runtime keeps the</text>
+<text x="16" y="312" font-size="10" fill="#ffffff" text-anchor="start" font-weight="normal">files between calls. The pull request, not a prompt, is where a person approves the change.</text>
+</svg>
