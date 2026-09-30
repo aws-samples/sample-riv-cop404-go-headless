@@ -1,17 +1,13 @@
-"""Hello world Strands agent for Amazon Bedrock AgentCore Runtime.
+"""A Strands agent served on the AgentCore Runtime contract.
 
-    uv run agent.py    serve /invocations and /ping on :8080
+    uv run agent.py    serve /invocations and /ping on :8080, on your laptop
 
-The agent uses the Strands default Amazon Bedrock model and the AWS credential chain:
-your local credentials on your machine, and the execution role in the runtime.
-AgentCore gives every runtimeSessionId its own microVM, so this one agent holds the
-conversation of one session.
+Locally it needs only AWS credentials that can call Bedrock. deploy.py runs this same
+file on AgentCore, where each runtimeSessionId gets its own microVM.
 
-The entrypoint answers two kinds of payload. A payload with "prompt" runs the agent
-loop and streams text back. A payload with {"command": "state"} returns the harness
-state instead: the tool list, the message history, the loop cycle count, and the token
-count. The state is what makes this a harness and not a call to a model: the loop, the
-tools, the history, and the counters are yours to read.
+Payloads:
+    {"prompt": "..."}       run the agent loop and stream the reply
+    {"command": "state"}    return the model, tools, history, loop cycles, tokens, notes
 """
 
 import tempfile

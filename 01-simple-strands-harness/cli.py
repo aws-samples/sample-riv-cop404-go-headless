@@ -1,18 +1,13 @@
-"""Chat with the deployed agent. Every request is SigV4-signed by boto3.
+"""Chat with the agent that deploy.py put on AgentCore. Calls are SigV4-signed.
 
     uv run cli.py
 
-Credentials and Region come from the standard AWS chain: environment variables,
-AWS_PROFILE, ~/.aws and SSO. One run of cli.py is one runtime session, so the agent
-remembers the conversation between prompts.
+Needs the SimpleStrandsHarness stack. It does not talk to a local agent.py.
+One run is one runtime session, so the agent remembers the conversation.
 
-Commands at the prompt:
-
-    /history    the message history the runtime holds for this session
-    /state      the history plus the tool list, loop cycles, tokens, and saved notes
+    /history    message history held by the runtime
+    /state      history plus model, tools, loop cycles, tokens, notes
     exit        quit
-
-The history comes from the runtime, not from this terminal. cli.py keeps no copy.
 """
 
 import json
