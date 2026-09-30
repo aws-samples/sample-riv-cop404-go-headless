@@ -29,7 +29,42 @@ BUILD = HERE / ".build"
 STACK = "SoftwareFactory"
 PROFILE = "us.anthropic.claude-sonnet-5"  # must match MODEL_ID in agent.py
 MODEL = PROFILE.split(".", 1)[1]  # the foundation model behind the profile
-FILES = ["agent.py", "telemetry.py"]  # the runtime code, next to its dependencies
+FILES = ["agent.py", "devops.py", "telemetry.py"]  # the runtime code, next to its dependencies
+
+
+ENV_FILE = HERE / "factory.env"  # optional KEY=VALUE settings, see factory.env.example
+
+
+def load_env_file(path: Path = ENV_FILE) -> None:
+    """Load KEY=VALUE lines from factory.env. A variable already set in the shell wins."""
+    if not path.exists():
+        return
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        os.environ.setdefault(key.strip(), value.strip().strip('"').strip("'"))
+
+
+def devops_environment() -> dict:
+    """Return the DevOps Agent settings for the runtime, with the Agent Space name resolved.
+
+    The name is resolved here, on the laptop, so the runtime role needs only
+    aidevops:SendMessage and never lists Agent Spaces.
+    """
+    import devops  # here, not at the top: the cdk command imports this file too
+
+    settings = {k: v for k, v in os.environ.items() if k.startswith("DEVOPS_AGENT_")}
+    space = os.environ.get("AGENT_SPACE_ID") or settings.pop("DEVOPS_AGENT_SPACE_ID", None)
+    if not space:
+        log("no AGENT_SPACE_ID, so the stages get no devops_agent tool")
+        return settings
+    settings["DEVOPS_AGENT_REGION"] = settings.get("DEVOPS_AGENT_REGION", devops.DEFAULT_REGION)
+    settings["AGENT_SPACE_ID"] = devops.resolve_space_id(space, settings["DEVOPS_AGENT_REGION"])
+    log(f"DevOps Agent: Agent Space {space!r} is {settings['AGENT_SPACE_ID']} "
+        f"in {settings['DEVOPS_AGENT_REGION']}")
+    return settings
 
 
 def log(message: str) -> None:
@@ -71,6 +106,8 @@ def stage() -> Path:
 
 def build_app() -> cdk.App:
     """Describe the stack. The cdk command calls this file to get exactly this."""
+    load_env_file()
+    devops_env = devops_environment()
     app = cdk.App()
     stack = cdk.Stack(app, STACK)
 
@@ -95,6 +132,9 @@ def build_app() -> cdk.App:
             "FACTORY_METRICS": "on",  # OTLP metrics to CloudWatch, the default
             "FACTORY_METRICS_SECONDS": "15",  # an invocation flushes at the end anyway
             "BYPASS_TOOL_CONSENT": "true",  # headless, so no prompt can be answered
+            # The DevOps Agent tool (devops.py) turns on only when AGENT_SPACE_ID is set,
+            # in factory.env or in your shell.
+            **devops_env,
         },
     )
 
@@ -146,6 +186,21 @@ def build_app() -> cdk.App:
     runtime.role.add_managed_policy(
         iam.ManagedPolicy.from_aws_managed_policy_name("ReadOnlyAccess")
     )
+
+    # The AWS DevOps Agent A2A endpoint, signed with this role (service aidevops).
+    # The DevOps Agent A2A call opens a chat, then sends the message, in the one Agent Space
+    # that factory.env names. Without CreateChat the service answers HTTP 500
+    # AccessDeniedException, and CloudTrail shows the CreateChat denial.
+    if devops_env.get("AGENT_SPACE_ID"):
+        space_arn = (f"arn:aws:aidevops:{devops_env['DEVOPS_AGENT_REGION']}:{stack.account}:"
+                     f"agentspace/{devops_env['AGENT_SPACE_ID']}")
+        runtime.add_to_role_policy(
+            iam.PolicyStatement(
+                sid="DevOpsAgentA2A",
+                actions=["aidevops:CreateChat", "aidevops:SendMessage"],
+                resources=[space_arn],
+            )
+        )
 
     cdk.CfnOutput(stack, "RuntimeArn", value=runtime.agent_runtime_arn)
     return app

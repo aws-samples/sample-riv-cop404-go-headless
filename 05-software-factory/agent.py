@@ -11,6 +11,7 @@ and the builder write code the reviewer grades.
     {"command": "status", "work_item": "...", "offset": 0}   progress, then the result
     {"command": "state", "work_item": "..."}                 the workspace and the files
     {"command": "read", "work_item": "...", "path": "spec.md"}
+    {"command": "bundle", "work_item": "..."}                the workspace as a base64 zip
 
 A stage runs as a background task, and the call that starts it returns at once. One
 `InvokeAgentRuntime` request must finish inside 15 minutes, and a build stage often needs
@@ -23,14 +24,17 @@ passes, so the terminal still shows the stage as it works.
 
 Each stage is one create_harness() call with a narrowed tool list. The harness brings the
 loop, the shell, the file tools, page fetching, context management, and todo tracking. This
-file adds the AWS tools from the Agent Toolkit for AWS, and loads any MCP server the caller
-sends, such as Playwright.
+file adds the AWS tools from the Agent Toolkit for AWS, the AWS DevOps Agent over A2A
+(devops.py, when DEVOPS_AGENT_SPACE_ID is set), and any MCP server the caller sends.
 """
 
 import asyncio
+import base64
+import io
 import json
 import os
 import shutil
+import zipfile
 from pathlib import Path
 
 import boto3
@@ -40,6 +44,7 @@ from mcp_proxy_for_aws.sigv4_helper import create_sigv4_client
 from strands.tools.mcp import MCPClient
 from strands_harness import create_harness
 
+import devops
 import telemetry
 
 telemetry.start("runtime")
@@ -81,15 +86,31 @@ pytest returns on its own, so run it directly, with `timeout 300` in front of it
 
 # Each stage: the instructions, the tools it may use, and whether it keeps a session.
 STAGES = {
+    "clarify": {
+        # No tools: the goal is all it needs, and a tool list only slows the first reply.
+        "tools": [],
+        "extra_tools": False,  # no AWS MCP tools and no DevOps Agent either
+        "session": False,
+        "instructions": """\
+Read the product goal in the task. Before anyone plans or builds, list the questions whose
+answers would change what gets built: who uses it, the must-have features, the data, the
+interface, and hard constraints. Ask five questions at most, and skip any that the goal
+already answers. Give each question a sensible default answer. Reply with only a JSON
+array, for example [{"question": "Who uses it?", "default": "a team of five"}]. Reply
+with [] when the goal leaves nothing important open. Write no files.""",
+    },
     "plan": {
         "tools": ["read", "write"] + WEB,
         "session": False,
         "instructions": """\
-Turn the product goal in the task into two files. Write requirements.md with the user
-stories and the acceptance criteria, one criterion per line, each one testable. Write
-spec.md with the architecture, the file layout, the data model, and the open questions.
-Read a page with web_fetch, or search the AWS documentation with the AWS tools, when a
-choice needs a fact. Write no code.""",
+Turn the product goal in the task into three files. Write features.md for the person who
+approves the plan: a title, then seven features at most, one line each in plain words,
+then one line that says what is out of scope. Write requirements.md with the user stories
+and the acceptance criteria, one criterion per line, each one testable. Write spec.md with
+the architecture, the file layout, the data model, and the open questions. If the task
+lists changes that a person asked for, apply them to all three files. Read a page with
+web_fetch, or search the AWS documentation with the AWS tools, when a choice needs a fact.
+Write no code.""",
     },
     "build": {
         "tools": None,  # every built-in tool, including shell and edit
@@ -213,7 +234,8 @@ def build_stage(stage: str, work_item: str, mcp_servers: dict | None):
         model=MODEL_ID,
         instructions=f"{CONTRACT}\n\n{spec['instructions']}",
         builtin_tools=spec["tools"],
-        tools=tools(),
+        # The AWS MCP tools, plus the DevOps Agent over A2A when an Agent Space is set.
+        tools=(tools() + devops.devops_tools()) if spec.get("extra_tools", True) else [],
         # The harness loads each server with continue_on_error, so a server that needs a
         # command the runtime does not have is skipped and named in the log.
         mcp_servers=mcp_servers or None,
@@ -232,6 +254,25 @@ def artifacts(path: Path) -> list[dict]:
     """Return every file of the work item, newest last, with its size in bytes."""
     files = [p for p in sorted(path.rglob("*")) if p.is_file() and ".sessions" not in p.parts]
     return [{"path": str(p.relative_to(path)), "bytes": p.stat().st_size} for p in files]
+
+
+# Left out of the download: harness sessions, caches, and the logs of test servers.
+SKIP_PARTS = {".sessions", "__pycache__", ".pytest_cache", ".venv", "node_modules"}
+BUNDLE_LIMIT = 50 * 1024 * 1024  # bytes of zip that one response may carry
+
+
+def bundle(path: Path) -> bytes:
+    """Return the files of one work item as a zip, without caches and server logs."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        for file in sorted(path.rglob("*")):
+            relative = file.relative_to(path)
+            if not file.is_file() or SKIP_PARTS & set(relative.parts):
+                continue
+            if file.suffix in (".log", ".pyc"):
+                continue
+            archive.write(file, str(relative))
+    return buffer.getvalue()
 
 
 app = BedrockAgentCoreApp()
@@ -354,6 +395,13 @@ async def invoke(payload: dict):
         target = path / str(payload.get("path", ""))
         text = target.read_text()[:100_000] if target.is_file() else ""
         yield {"type": "file", "path": str(payload.get("path")), "text": text}
+        return
+    if command == "bundle":
+        data = bundle(path)
+        if len(data) > BUNDLE_LIMIT:
+            yield {"type": "error", "message": f"the zip is {len(data)} bytes, over the limit"}
+            return
+        yield {"type": "bundle", "bytes": len(data), "zip_base64": base64.b64encode(data).decode()}
         return
     if command == "status":
         state = WORK.get(work_item)

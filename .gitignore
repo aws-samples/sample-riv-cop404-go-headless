@@ -44,3 +44,7 @@ cdk.context.json
 
 # Local agent task state
 .seed_task_id
+
+# Code that cli.py downloads from a work item
+05-software-factory/out/
+05-software-factory/factory.env

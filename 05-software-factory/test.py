@@ -1,33 +1,40 @@
 """Run one product idea through the whole factory and check what came out.
 
-    uv run test.py                 # the built-in goal, with the human gate
-    uv run test.py --yes           # approve the release without asking
+    uv run test.py                 # the built-in goal; you answer the questions and gates
+    uv run test.py --yes           # take every default and approve every gate
     uv run test.py --goal "..."    # your own goal
 
-The test gives the factory a small product idea, then lets the stages run: plan, then
-build, test and review until the reviewer approves, then the human gate, then release. It
-prints the deployed resources and every artifact, and it fails unless the factory produced
-the files each stage owns, the reviewer approved, and the release step ran after a person
-said yes.
+The test runs the same cycle as cli.py: clarify, plan and the feature gate, build, test
+and review until the reviewer approves, the download, the release gate, then release. It
+fails unless each stage left the files it owns, the reviewer approved, the zip holds the
+code, the release ran only after a yes, and the metrics reached CloudWatch.
 """
 
 import argparse
 import sys
 import uuid
+import zipfile
+from pathlib import Path
 
 import boto3
 
 import telemetry
+import ui
 from cli import (
     ATTEMPTS,
+    OUT,
     STACK,
+    YES,
     approved,
+    build_rounds,
+    clarify,
     client,
+    download,
     invoke,
     mcp_servers,
-    read_artifact,
+    plan,
+    release_gate,
     runtime_arn,
-    show_artifacts,
     stage,
 )
 
@@ -56,10 +63,10 @@ feature."""
 def resources(session: boto3.Session) -> None:
     """Print every resource in the stack, as CloudFormation reports it."""
     found = session.client("cloudformation").describe_stack_resources(StackName=STACK)
-    print(f"Deployed resources\n  stack     {STACK} in {session.region_name}")
+    ui.info(f"stack {STACK} in {session.region_name}")
     for r in found["StackResources"]:
         kind = r["ResourceType"].replace("AWS::", "")
-        print(f"  {kind:<26} {r['PhysicalResourceId'].split('/')[-1]}  {r['ResourceStatus']}")
+        ui.info(f"  {kind:<26} {r['PhysicalResourceId'].split('/')[-1]}  {r['ResourceStatus']}")
 
 
 def runtime_state(session: boto3.Session, arn: str) -> dict:
@@ -72,7 +79,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Run the factory end to end.")
     parser.add_argument("--goal", default=GOAL)
     parser.add_argument("--mcp")
-    parser.add_argument("--yes", action="store_true", help="skip the human gate")
+    parser.add_argument("--yes", action="store_true",
+                        help="take every default and approve every gate")
     args = parser.parse_args()
 
     telemetry.start("test")
@@ -84,78 +92,56 @@ def main() -> int:
 
     resources(session)
     deployed = runtime_state(session, arn)
-    print(f"  runtime   {deployed['status']}, version {deployed['version']}")
-    print(f"  mcp       {len(servers)} servers from the config")
-    print(f"\nwork item {work_item}")
+    ui.info(f"runtime {deployed['status']}, version {deployed['version']}, "
+            f"{len(servers)} MCP servers in the config")
+    ui.banner(work_item, args.goal)
 
+    verdict, rounds, answer, released, zip_path = {}, 0, "", {}, None
     with telemetry.span("test.run", work_item=work_item):
-        plan = stage(agentcore, arn, work_item, "plan",
-                     f"The product goal is below. Write requirements.md and spec.md.\n\n"
-                     f"{args.goal}", servers)
+        goal = clarify(agentcore, arn, work_item, args.goal, servers, args.yes)
+        planned = plan(agentcore, arn, work_item, goal, servers, args.yes)
+        if planned:
+            verdict, rounds = build_rounds(agentcore, arn, work_item, servers)
+            zip_path = download(agentcore, arn, work_item)
+            if zip_path:
+                ui.code(OUT / work_item)
+            if approved(verdict.get("text", "")):
+                answer = release_gate(agentcore, arn, work_item, args.yes)
+                if answer.lower() in YES:
+                    released = stage(agentcore, arn, work_item, "release",
+                                     "A person approved this work item. Write release.md.",
+                                     servers)
+                    zip_path = download(agentcore, arn, work_item)
 
-        verdict, rounds = {}, 0
-        for rounds in range(1, ATTEMPTS + 1):
-            print(f"\n>>> ROUND {rounds} of {ATTEMPTS}: build, test, review", flush=True)
-            stage(agentcore, arn, work_item, "build",
-                  "Implement the specification, and address review.md if it exists.",
-                  servers)
-            stage(agentcore, arn, work_item, "test",
-                  "Write the tests, run them, and write test-report.md.", servers)
-            verdict = stage(agentcore, arn, work_item, "review",
-                            "Grade the work and write review.md.", servers)
-            if approved(verdict["text"]):
-                print(f"\n>>> REVIEWER APPROVED in round {rounds}", flush=True)
-                break
-            print(f"\n>>> REVIEWER ASKED FOR CHANGES in round {rounds}", flush=True)
-        telemetry.record_rounds(rounds, "approved" if approved(verdict.get("text", "")) else "unapproved")
-
-        state = invoke(agentcore, arn, work_item,
-                       {"command": "state", "work_item": work_item}, quiet=True)
-        files = {item["path"] for item in state.get("artifacts", [])}
-        print("\nArtifacts in the session workspace")
-        show_artifacts(state)
-
-        print("\nReview")
-        print(read_artifact(agentcore, arn, work_item, "review.md")[:1200])
-
-        # The human in the loop. Nothing is released until a person answers.
-        answer = "yes" if args.yes else input("\nRelease this work item? [yes/no] ").strip()
-        telemetry.log("human decision", work_item=work_item, answer=answer or "none")
-        telemetry.record_decision(answer)
-        released = {}
-        if answer.lower() in ("y", "yes"):
-            released = stage(agentcore, arn, work_item, "release",
-                             "A person approved this work item. Write release.md.", servers)
-            files |= {item["path"] for item in released.get("artifacts", [])}
-
+    state = invoke(agentcore, arn, work_item, {"command": "state", "work_item": work_item})
+    files = {item["path"] for item in state.get("artifacts", [])}
+    ui.artifacts(state.get("artifacts", []))
+    zipped = set(zipfile.ZipFile(zip_path).namelist()) if zip_path else set()
     code_files = [f for f in files if f.endswith((".py", ".js", ".ts")) and "test" not in f]
     sent = telemetry.flush()
     checks = {
+        "a person approved the feature list": planned,
+        "the planner wrote the feature list": "features.md" in files,
         "the planner wrote the requirements": "requirements.md" in files,
         "the planner wrote the specification": "spec.md" in files,
         "the builder wrote code": bool(code_files),
         "the tester wrote a test report": "test-report.md" in files,
         "the reviewer wrote a review": "review.md" in files,
         "the reviewer approved": approved(verdict.get("text", "")),
-        "the reviewer needed no more than the allowed rounds": rounds <= ATTEMPTS,
+        "the reviewer needed no more than the allowed rounds": 0 < rounds <= ATTEMPTS,
+        "the zip holds the code": bool(code_files) and set(code_files) <= zipped,
         "the release ran only after a person said yes": bool(released) == (
-            answer.lower() in ("y", "yes")
+            answer.lower() in YES
         ),
-        "the release notes exist when released": (not released) or "release.md" in files,
+        "the release notes exist when released": (not released) or "release.md" in zipped,
         "the metrics reached the CloudWatch endpoint": sent,
     }
-    print("\nChecks")
-    for claim, passed in checks.items():
-        print(f"  {'pass' if passed else 'FAIL'}  {claim}")
-    print(f"\nrounds of build, test and review: {rounds}")
-    print(f"stages of the cycle: plan, build, test, review"
-          f"{', release' if released else ' (release withheld)'}")
-    print("metrics: factory_stage_duration, factory_stage_tokens, factory_review_verdicts,"
-          " factory_rounds and factory_release_decisions, in CloudWatch Query Studio")
-
+    ui.checks(checks)
     if not all(checks.values()):
+        ui.fail(f"the factory did not finish the cycle for {work_item}")
         return 1
-    print(f"\nPASS: the factory ran the full cycle for {work_item}")
+    ui.ok(f"PASS: the factory ran the full cycle for {work_item}")
+    ui.info(f"code: {Path(zip_path).resolve()}")
     return 0
 
 
