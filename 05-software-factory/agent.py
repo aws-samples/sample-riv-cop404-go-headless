@@ -12,6 +12,11 @@ and the builder write code the reviewer grades.
     {"command": "state", "work_item": "..."}                 the workspace and the files
     {"command": "read", "work_item": "...", "path": "spec.md"}
     {"command": "bundle", "work_item": "..."}                the workspace as a base64 zip
+    {"command": "app_start", "work_item": "..."}             start the built app in the microVM
+    {"command": "proxy", "work_item": "...", "method": "GET", "path": "/", ...}
+                                                             one HTTP request to that app
+    {"command": "app_stop", "work_item": "..."}              stop it
+    {"command": "restore", "work_item": "...", "zip_base64": "..."}  put a download back
 
 A stage runs as a background task, and the call that starts it returns at once. One
 `InvokeAgentRuntime` request must finish inside 15 minutes, and a build stage often needs
@@ -24,8 +29,7 @@ passes, so the terminal still shows the stage as it works.
 
 Each stage is one create_harness() call with a narrowed tool list. The harness brings the
 loop, the shell, the file tools, page fetching, context management, and todo tracking. This
-file adds the AWS tools from the Agent Toolkit for AWS, the AWS DevOps Agent over A2A
-(devops.py, when DEVOPS_AGENT_SPACE_ID is set), and any MCP server the caller sends.
+file adds the AWS tools from the Agent Toolkit for AWS and any MCP server the caller sends.
 """
 
 import asyncio
@@ -34,6 +38,11 @@ import io
 import json
 import os
 import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
 import zipfile
 from pathlib import Path
 
@@ -44,7 +53,6 @@ from mcp_proxy_for_aws.sigv4_helper import create_sigv4_client
 from strands.tools.mcp import MCPClient
 from strands_harness import create_harness
 
-import devops
 import telemetry
 
 telemetry.start("runtime")
@@ -89,7 +97,7 @@ STAGES = {
     "clarify": {
         # No tools: the goal is all it needs, and a tool list only slows the first reply.
         "tools": [],
-        "extra_tools": False,  # no AWS MCP tools and no DevOps Agent either
+        "extra_tools": False,  # no AWS MCP tools either
         "session": False,
         "instructions": """\
 Read the product goal in the task. Before anyone plans or builds, list the questions whose
@@ -118,7 +126,11 @@ Write no code.""",
         "instructions": """\
 Implement spec.md in this directory. Read review.md first if it exists, and fix what it
 asks for. Write runnable code with no placeholder bodies, and a README.md that says how
-to run it. Keep the dependency list short. Stop when the code matches the specification.""",
+to run it. Keep the dependency list short. If the product is a server or a web app, also
+write app.json in this directory: {"start": "<the command that starts it>", "cwd": "<the
+folder to run it from, relative to here>", "port": <the port it listens on>}. The server
+must read the port from the PORT environment variable and listen on 127.0.0.1. Stop when
+the code matches the specification.""",
     },
     "test": {
         "tools": None,
@@ -234,8 +246,7 @@ def build_stage(stage: str, work_item: str, mcp_servers: dict | None):
         model=MODEL_ID,
         instructions=f"{CONTRACT}\n\n{spec['instructions']}",
         builtin_tools=spec["tools"],
-        # The AWS MCP tools, plus the DevOps Agent over A2A when an Agent Space is set.
-        tools=(tools() + devops.devops_tools()) if spec.get("extra_tools", True) else [],
+        tools=tools() if spec.get("extra_tools", True) else [],  # the AWS MCP tools
         # The harness loads each server with continue_on_error, so a server that needs a
         # command the runtime does not have is skipped and named in the log.
         mcp_servers=mcp_servers or None,
@@ -252,12 +263,12 @@ def build_stage(stage: str, work_item: str, mcp_servers: dict | None):
 
 def artifacts(path: Path) -> list[dict]:
     """Return every file of the work item, newest last, with its size in bytes."""
-    files = [p for p in sorted(path.rglob("*")) if p.is_file() and ".sessions" not in p.parts]
+    files = [p for p in sorted(path.rglob("*")) if p.is_file() and not SKIP_PARTS & set(p.parts)]
     return [{"path": str(p.relative_to(path)), "bytes": p.stat().st_size} for p in files]
 
 
 # Left out of the download: harness sessions, caches, and the logs of test servers.
-SKIP_PARTS = {".sessions", "__pycache__", ".pytest_cache", ".venv", "node_modules"}
+SKIP_PARTS = {".sessions", ".deps", "__pycache__", ".pytest_cache", ".venv", "node_modules"}
 BUNDLE_LIMIT = 50 * 1024 * 1024  # bytes of zip that one response may carry
 
 
@@ -273,6 +284,118 @@ def bundle(path: Path) -> bytes:
                 continue
             archive.write(file, str(relative))
     return buffer.getvalue()
+
+
+APP_PORT = 8765  # the port a built app listens on inside the microVM
+APPS: dict[str, subprocess.Popen] = {}  # work item -> the running app process
+# Headers that describe one hop of HTTP, so the proxy must not copy them.
+HOP_HEADERS = {"connection", "keep-alive", "transfer-encoding", "content-length", "host",
+               "upgrade", "proxy-connection", "te", "trailer"}
+
+
+def app_plan(path: Path) -> dict:
+    """Return how to start the built app: app.json when the builder wrote it, else a guess."""
+    config = path / "app.json"
+    if config.is_file():
+        found = json.loads(config.read_text())
+        return {"start": found["start"], "cwd": found.get("cwd", "."),
+                "port": int(found.get("port", APP_PORT))}
+    for folder in (".", "backend", "server", "app"):
+        for name in ("server.py", "app.py", "main.py"):
+            if (path / folder / name).is_file():
+                return {"start": f"python {name}", "cwd": folder, "port": APP_PORT}
+    raise FileNotFoundError("no app.json and no server.py, app.py or main.py to start")
+
+
+def wait_for_port(port: int, seconds: float = 30) -> bool:
+    """Return True once something answers HTTP on 127.0.0.1:port."""
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=2)
+            return True
+        except urllib.error.HTTPError:
+            return True  # an HTTP error still means the server answered
+        except OSError:
+            time.sleep(0.5)
+    return False
+
+
+def install_requirements(requirements: Path, deps: Path, log) -> bool:
+    """Install a requirements file into deps with the first installer that works.
+
+    The runtime image may lack pip, so try pip, then pip after ensurepip, then uv. Every
+    attempt writes to app.log, so a failed install is readable in the error it causes.
+    """
+    target = ["install", "-q", "--target", str(deps), "-r", str(requirements)]
+    attempts = [[sys.executable, "-m", "pip", *target],
+                [sys.executable, "-m", "ensurepip", "--upgrade"],
+                [sys.executable, "-m", "pip", *target]]
+    if shutil.which("uv"):
+        attempts.append(["uv", "pip", "install", "--python", sys.executable, "-q",
+                         "--target", str(deps), "-r", str(requirements)])
+    for command in attempts:
+        done = subprocess.run(command, timeout=300, check=False, stdout=log,
+                              stderr=subprocess.STDOUT)
+        if done.returncode == 0 and "ensurepip" not in command:
+            return True
+    return False
+
+
+def app_start(work_item: str, path: Path) -> dict:
+    """Install the app's Python dependencies, start it, and wait until it answers."""
+    running = APPS.get(work_item)
+    if running and running.poll() is None:
+        return {"type": "app", "status": "running", "port": running.args_port}
+    plan = app_plan(path)
+    cwd = (path / plan["cwd"]).resolve()
+    if path.resolve() not in (cwd, *cwd.parents):
+        raise ValueError("app.json names a folder outside the workspace")
+    deps = path / ".deps"
+    log = open(path / "app.log", "ab")  # noqa: SIM115, the app process keeps it open
+    for requirements in (cwd / "requirements.txt", path / "requirements.txt"):
+        if requirements.is_file():
+            install_requirements(requirements, deps, log)
+            break
+    env = dict(os.environ, PORT=str(plan["port"]), HOST="127.0.0.1",
+               PYTHONPATH=os.pathsep.join(filter(None, [str(deps), os.environ.get("PYTHONPATH")])))
+    command = plan["start"].replace("python3 ", f"{sys.executable} ", 1)
+    command = command.replace("python ", f"{sys.executable} ", 1)
+    process = subprocess.Popen(command, shell=True, cwd=cwd, env=env,  # nosec B602
+                               stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
+    process.args_port = plan["port"]  # type: ignore[attr-defined]
+    APPS[work_item] = process
+    if not wait_for_port(plan["port"]):
+        tail = (path / "app.log").read_text(errors="replace")[-2000:]
+        process.terminate()
+        return {"type": "error", "message": f"the app did not answer on port {plan['port']}",
+                "log": tail}
+    telemetry.log("app started", work_item=work_item, command=plan["start"], port=plan["port"])
+    return {"type": "app", "status": "running", "port": plan["port"], "start": plan["start"]}
+
+
+def proxy(work_item: str, payload: dict) -> dict:
+    """Send one HTTP request to the running app and return its response, body in base64."""
+    process = APPS.get(work_item)
+    if process is None or process.poll() is not None:
+        return {"type": "error", "message": "the app is not running, send app_start first"}
+    path = str(payload.get("path", "/"))
+    if not path.startswith("/"):
+        return {"type": "error", "message": "path must start with /"}
+    body = base64.b64decode(payload.get("body_base64") or "")
+    headers = {k: v for k, v in (payload.get("headers") or {}).items()
+               if k.lower() not in HOP_HEADERS}
+    request = urllib.request.Request(f"http://127.0.0.1:{process.args_port}{path}",
+                                     data=body or None, headers=headers,
+                                     method=str(payload.get("method", "GET")).upper())
+    try:
+        response = urllib.request.urlopen(request, timeout=60)  # nosec B310, loopback only
+    except urllib.error.HTTPError as error:
+        response = error  # a 404 or a 500 is still the app's answer
+    data = response.read()
+    return {"type": "response", "status": response.status,
+            "headers": {k: v for k, v in response.headers.items() if k.lower() not in HOP_HEADERS},
+            "body_base64": base64.b64encode(data).decode()}
 
 
 app = BedrockAgentCoreApp()
@@ -402,6 +525,36 @@ async def invoke(payload: dict):
             yield {"type": "error", "message": f"the zip is {len(data)} bytes, over the limit"}
             return
         yield {"type": "bundle", "bytes": len(data), "zip_base64": base64.b64encode(data).decode()}
+        return
+    if command == "restore":
+        # Put a downloaded workspace back, for a session that AgentCore already ended.
+        data = base64.b64decode(payload.get("zip_base64") or "")
+        if len(data) > BUNDLE_LIMIT:
+            yield {"type": "error", "message": "the zip is over the limit"}
+            return
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            root = path.resolve()
+            for member in archive.infolist():
+                target = (path / member.filename).resolve()
+                if root not in target.parents:
+                    continue  # skip absolute paths and ".." parts
+                archive.extract(member, path)
+        yield {"type": "restored", "artifacts": artifacts(path)}
+        return
+    if command == "app_start":
+        try:
+            yield await asyncio.to_thread(app_start, work_item, path)
+        except (OSError, ValueError, KeyError, json.JSONDecodeError) as error:
+            yield {"type": "error", "message": f"the app did not start: {error}"}
+        return
+    if command == "proxy":
+        yield await asyncio.to_thread(proxy, work_item, payload)
+        return
+    if command == "app_stop":
+        process = APPS.pop(work_item, None)
+        if process and process.poll() is None:
+            process.terminate()
+        yield {"type": "app", "status": "stopped"}
         return
     if command == "status":
         state = WORK.get(work_item)

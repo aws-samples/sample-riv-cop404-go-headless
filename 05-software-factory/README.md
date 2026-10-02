@@ -17,8 +17,6 @@ You need these items:
 3. Amazon Bedrock access to Claude Sonnet 5 in that Region. `agent.py` and `deploy.py` name
    `us.anthropic.claude-sonnet-5`.
 4. A CDK bootstrap in that account and Region. Run `npx aws-cdk bootstrap` once.
-5. Optional: an AWS DevOps Agent Space in `us-east-1`, for the `devops_agent` tool. See
-   [Connect the AWS DevOps Agent](#connect-the-aws-devops-agent).
 
 ## How to run this chapter
 
@@ -31,7 +29,7 @@ uv run test.py --yes                       # the full cycle on the built-in goal
 npx aws-cdk destroy                        # remove the stack
 ```
 
-`deploy.py` is safe to run again. A change to `agent.py`, `devops.py` or `telemetry.py` updates the same runtime
+`deploy.py` is safe to run again. A change to `agent.py` or `telemetry.py` updates the same runtime
 in place. A change to `cli.py` or `test.py` needs no deploy, because those files run on your laptop.
 
 ## Give the factory a goal
@@ -56,12 +54,15 @@ A goal with five features takes about 15 to 30 minutes. The terminal shows each 
 color, each tool call as one line, and a progress line every minute while an agent is busy. Use
 `--yes` only for an unattended run. Set `NO_COLOR=1` to turn the colors off.
 
-The first panel shows the work item id, for example `sdlc-4eef6708-...`. You need it to run one
-stage again or to download the code again:
+At the start, the factory asks for an app name, with a default taken from the goal, for example
+`task-tracker-mvp`. Pass `--app taskflow` to set it without the question. `cli.py` keeps each
+name and its work item in `out/apps.json`. Use the name to get the code and a URL later:
 
 ```bash
+uv run cli.py --apps                       # list the apps and their work items
+uv run cli.py --download taskflow          # get the code, then serve the app on a local URL
+uv run cli.py --download taskflow --no-serve
 uv run cli.py --stage review --work-item sdlc-4eef6708-6065-4c4d-872b-10a7e1d627e8
-uv run cli.py --download --work-item sdlc-4eef6708-6065-4c4d-872b-10a7e1d627e8
 ```
 
 ## Where the code goes
@@ -75,13 +76,28 @@ out/sdlc-<id>.zip     the zip, to keep or share
 out/sdlc-<id>/        the same files, unzipped, ready to run
 ```
 
-After the release, the download runs again, so the zip also holds `release.md`. Run the code from
-the unzipped folder, as its `README.md` says. For example, run `uvx pytest -q` there to run the
-tests.
+After the release, the download runs again, so the zip also holds `release.md`. At the end of a
+run, a panel shows the folder and the run and test commands from the generated `README.md`.
 
-The workspace in AgentCore lives only as long as the session. When AgentCore ends an idle
-session, the files go with it. `--download` works only while the session is alive. Use `--out`
-to choose another folder.
+## Test the app through a SigV4 URL
+
+`uv run cli.py --download <app>` downloads the code, then starts the app in its AgentCore session
+and prints a local URL, `http://127.0.0.1:8765/` by default. Open it in a browser or call it with
+`curl`. Press Ctrl+C to stop the app and the URL. Use `--port` to choose another local port.
+
+The app listens on 127.0.0.1 inside the microVM, so nothing outside the microVM can reach it.
+`cli.py` runs a small server on your laptop, bound to 127.0.0.1. It sends each request to the app
+as one `invoke_agent_runtime` call, signed with SigV4 from your own credentials, and returns the
+app's answer. The URL gets no public address and no token.
+
+The runtime starts the app with the `start` command in the `app.json` that the builder writes. If
+there is no `app.json`, it runs the first `server.py`, `app.py`, or `main.py` that it finds, in
+the root or in `backend/`. It installs `requirements.txt` first and sets `PORT=8765`.
+
+The workspace lives only as long as the AgentCore session. When AgentCore ends an idle session,
+the next call gets a new microVM with an empty workspace. Then `--download` keeps your earlier
+download, copies it to the new workspace, and serves the app from there. Use `--out` to choose
+another download folder.
 
 ## How to prove it works
 
@@ -138,25 +154,6 @@ These environment variables change the defaults:
 | `FACTORY_STAGE_IDLE_SECONDS` | runtime | `600` | A stage that sends nothing for this long fails |
 | `FACTORY_METRICS` / `FACTORY_TRACES` | both | `on` | Set `off` to stop metrics or traces |
 | `FACTORY_METRICS_SECONDS` | both | `15` | The export interval for metrics |
-| `AGENT_SPACE_ID` | deploy | none | Gives every stage the `devops_agent` tool, the AWS DevOps Agent over A2A |
-| `DEVOPS_AGENT_REGION` | deploy | `us-east-1` | The Region of the Agent Space |
-| `DEVOPS_AGENT_TENANT` | deploy | `chat` | `chat` answers in seconds, `investigation` runs a 5 to 8 minute analysis |
-
-## Connect the AWS DevOps Agent
-
-The stages get the `devops_agent` tool when you name an Agent Space. Do these steps:
-
-1. Copy `factory.env.example` to `factory.env`. `factory.env` is not committed.
-2. Set `AGENT_SPACE_ID` to the id of the Agent Space, or to its name, for example
-   `AGENT_SPACE_ID=Workshop Demos GA`. To list your Agent Spaces, run
-   `aws devops-agent list-agent-spaces --region us-east-1`.
-3. Run `uv run deploy.py`. It prints the id that the name resolves to.
-
-`deploy.py` reads `factory.env`, and a variable set in your shell wins over the file. It turns a
-name into the id on your laptop, so the runtime role never lists Agent Spaces. The role gets
-`aidevops:CreateChat` and `aidevops:SendMessage` on that one Agent Space, and `devops.py` signs
-each call with SigV4. To try the Agent Space from your laptop, run
-`AGENT_SPACE_ID="Workshop Demos GA" uv run devops.py "Which EKS clusters are in this Agent Space?"`.
 
 ## Known limits
 

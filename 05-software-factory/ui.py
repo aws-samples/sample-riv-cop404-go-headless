@@ -10,7 +10,7 @@ import re
 import time
 from pathlib import Path
 
-from rich.console import Console
+from rich.console import Console, Group
 from rich.markdown import Markdown
 from rich.panel import Panel
 from rich.prompt import Prompt
@@ -184,6 +184,53 @@ def download(zip_path: Path, folder: Path, size: int) -> None:
         Text.assemble(("zip     ", "muted"), str(zip_path), f"  ({size:,} bytes)\n",
                       ("folder  ", "muted"), str(folder)),
         title="[ok]code downloaded[/]", border_style="green"))
+
+
+def next_steps(folder: Path) -> None:
+    """Say where the code is and how to run it, from the commands in its own README."""
+    readme = folder / "README.md"
+    blocks = []
+    if readme.exists():
+        text, fence = readme.read_text(errors="replace"), "`" * 3
+        parts = text.split(fence)
+        for body in parts[1::2]:  # the text inside each fenced block
+            language, _, code = body.partition("\n")
+            if language.strip() in ("bash", "sh", "shell", "console", "") and code.strip():
+                blocks.append(code.strip())
+    commands = "\n\n".join(blocks[:3]) or "# read README.md in this folder"
+    console.print(Panel(
+        Group(
+            Text.assemble(("Your code is in  ", "muted"), (str(folder.resolve()), "bold")),
+            Text("Run it with the commands from its README.md:", style="muted"),
+            Syntax(f"cd {folder.resolve()}\n\n{commands}", "bash", theme="monokai", word_wrap=True),
+        ),
+        title="[ok]next: run the code[/]", border_style="green"))
+
+
+def serving(url: str, start: str) -> None:
+    """Show the local URL that forwards to the app inside its AgentCore session."""
+    console.print(Panel(
+        Group(
+            Text.assemble(("Open  ", "muted"), (url, "bold underline")),
+            Text.assemble(("The app runs in its AgentCore session", "muted"),
+                          (f" ({start})" if start else "", "muted"), (".", "muted")),
+            Text("Each request goes there as one SigV4-signed call. Press Ctrl+C to stop.",
+                 style="muted"),
+        ),
+        title="[ok]app running[/]", border_style="green"))
+
+
+def apps(found: dict) -> None:
+    """List the app names that cli.py knows, newest last."""
+    if not found:
+        info("No apps yet. A run asks for a name, or takes one with --app.")
+        return
+    table = Table(show_edge=False)
+    for column in ("app", "work item", "created", "goal"):
+        table.add_column(column)
+    for name, item in found.items():
+        table.add_row(name, item["work_item"], item.get("created", ""), item.get("goal", "")[:60])
+    console.print(table)
 
 
 def checks(results: dict[str, bool]) -> None:

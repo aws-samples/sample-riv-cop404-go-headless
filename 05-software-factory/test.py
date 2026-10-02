@@ -107,7 +107,7 @@ def main() -> int:
                 ui.code(OUT / work_item)
             if approved(verdict.get("text", "")):
                 answer = release_gate(agentcore, arn, work_item, args.yes)
-                if answer.lower() in YES:
+                if answer.strip(" .!").lower() in YES:
                     released = stage(agentcore, arn, work_item, "release",
                                      "A person approved this work item. Write release.md.",
                                      servers)
@@ -131,7 +131,7 @@ def main() -> int:
         "the reviewer needed no more than the allowed rounds": 0 < rounds <= ATTEMPTS,
         "the zip holds the code": bool(code_files) and set(code_files) <= zipped,
         "the release ran only after a person said yes": bool(released) == (
-            answer.lower() in YES
+            answer.strip(" .!").lower() in YES
         ),
         "the release notes exist when released": (not released) or "release.md" in zipped,
         "the metrics reached the CloudWatch endpoint": sent,

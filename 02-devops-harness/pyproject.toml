@@ -1,0 +1,17 @@
+[project]
+name = "devops-harness"
+version = "0.1.0"
+description = "A custom DevOps harness: Strands orchestrator, AWS DevOps Agent over remote MCP, security reviewer"
+requires-python = ">=3.10"
+# Only what the runtime imports. deploy.py ships exactly this list in the code zip.
+dependencies = [
+    "bedrock-agentcore>=1.23",
+    "mcp>=1.20,<2",  # logs_mcp.py uses FastMCP, which mcp 2 renamed
+    "mcp-proxy-for-aws>=1.7",  # the AWS SigV4 transport for the DevOps Agent MCP endpoint
+    "strands-agents>=1.0",
+    "strands-harness>=0.1.2",
+]
+
+[dependency-groups]
+# Only for deploy.py, on the machine running cdk. Left out of the runtime code zip.
+dev = ["aws-cdk-lib>=2.270", "constructs>=10"]

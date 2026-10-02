@@ -28,7 +28,7 @@ Each stage is one Strands harness agent with its own instructions and tool list.
 
 The workspace is the folder `/tmp/factory/<work item>` on the microVM disk. Each stage reads the files that the earlier stages wrote and adds its own. This is how the planner hands the spec to the builder, and how the builder hands the code to the reviewer.
 
-The agents call three AWS services as the runtime execution role. Amazon Bedrock runs Claude Sonnet 5 for every agent. The AWS MCP Server gives the agents AWS documentation and AWS APIs. The AWS DevOps Agent, called by `devops.py` over the A2A protocol, answers questions about your AWS resources. The DevOps Agent tool is on only when `factory.env` names an Agent Space.
+The agents call two AWS services as the runtime execution role. Amazon Bedrock runs Claude Sonnet 5 for every agent. The AWS MCP Server gives the agents AWS documentation and AWS APIs.
 
 `telemetry.py` sends the audit trail with OpenTelemetry. Metrics such as `factory.stage.duration`, `factory.stage.tokens`, and `factory.review.verdicts` go to the CloudWatch OTLP endpoint. Spans go to X-Ray, and each stage start, tool call, and stage end is a line in the runtime log group. `cli.py` sends its own spans and your answers at the three stops.
 
@@ -41,7 +41,7 @@ Two identities take part in every run:
 | Identity | Signs | Needs permission for |
 | --- | --- | --- |
 | You, on the laptop | The calls into the runtime | `bedrock-agentcore:InvokeAgentRuntime` on the runtime and on its endpoint |
-| The runtime execution role, in the microVM | Every AWS call that an agent makes | Bedrock for Claude Sonnet 5, CloudWatch, the AWS MCP Server, and `aidevops:CreateChat` and `aidevops:SendMessage` on one Agent Space |
+| The runtime execution role, in the microVM | Every AWS call that an agent makes | Bedrock for Claude Sonnet 5, CloudWatch, and the AWS MCP Server |
 
 AWS checks the invoke against both the runtime and the endpoint, so the caller policy must name both ([resource-based policies](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/resource-based-policies.html)). Deny `InvokeAgentRuntimeForUser`, because it lets a caller claim a user identity that no identity provider checks.
 
@@ -86,7 +86,7 @@ End your reply with the single word APPROVED, or with the words REVISION NEEDED.
 }
 ```
 
-`build_stage()` turns one entry into an agent. It puts a shared contract in front of each stage's instructions, for example "never run a command that does not return". It also adds the AWS MCP tools and the DevOps Agent tool.
+`build_stage()` turns one entry into an agent. It puts a shared contract in front of each stage's instructions, for example "never run a command that does not return". It also adds the AWS MCP tools.
 
 ```python
 def build_stage(stage: str, work_item: str, mcp_servers: dict | None):
@@ -95,7 +95,7 @@ def build_stage(stage: str, work_item: str, mcp_servers: dict | None):
         model=MODEL_ID,
         instructions=f"{CONTRACT}\n\n{spec['instructions']}",
         builtin_tools=spec["tools"],
-        tools=tools() + devops.devops_tools(),
+        tools=tools(),
         mcp_servers=runnable(mcp_servers) or None,
         session={"id": work_item, "dir": str(WORKSPACE / ".sessions")} if spec["session"] else False,
         memory=False,        # the workspace is the memory, and it is readable
@@ -135,10 +135,9 @@ if release_gate(agentcore, arn, work_item, auto_yes).lower() in YES:    # stop 3
 
 1. Install [uv](https://docs.astral.sh/uv/) and Node.js, and sign in to AWS. The examples use `us-west-2`.
 2. Bootstrap CDK once in the account and Region with `npx aws-cdk bootstrap`.
-3. To give the agents the DevOps Agent tool, copy `factory.env.example` to `factory.env`. Set `AGENT_SPACE_ID` to the id or the name of an Agent Space in `us-east-1`.
-4. Run `uv sync`, then `uv run deploy.py`. `deploy.py` builds the code zip for ARM64 and deploys the `SoftwareFactory` stack. It needs no container.
-5. Run `uv run test.py --yes`. A good run ends with `PASS: the factory ran the full cycle`.
-6. Run `npx aws-cdk destroy` to remove the stack.
+3. Run `uv sync`, then `uv run deploy.py`. `deploy.py` builds the code zip for ARM64 and deploys the `SoftwareFactory` stack. It needs no container.
+4. Run `uv run test.py --yes`. A good run ends with `PASS: the factory ran the full cycle`.
+5. Run `npx aws-cdk destroy` to remove the stack.
 
 ## Appendix A: What Strands harness is
 
