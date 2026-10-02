@@ -145,13 +145,14 @@ def build_app() -> cdk.App:
         resources=resources,
     ))
 
-    # The actions behind the three DevOps Agent MCP tools in agent.py: devops_chat opens a
-    # chat and sends a message, the other two read recommendations. Only on that one space.
+    # The actions behind the four DevOps Agent MCP tools in agent.py: devops_investigate creates
+    # a backlog task, devops_get_task reads it, and the other two read its executions and
+    # findings. Only on that one space.
     if devops_env.get("AGENT_SPACE_ID"):
         runtime.add_to_role_policy(iam.PolicyStatement(
             sid="DevOpsAgentMcp",
-            actions=["aidevops:CreateChat", "aidevops:SendMessage",
-                     "aidevops:ListRecommendations", "aidevops:GetRecommendation"],
+            actions=["aidevops:CreateBacklogTask", "aidevops:GetBacklogTask",
+                     "aidevops:ListExecutions", "aidevops:ListJournalRecords"],
             resources=[f"arn:aws:aidevops:{devops_env['DEVOPS_AGENT_REGION']}:{stack.account}:"
                        f"agentspace/{devops_env['AGENT_SPACE_ID']}"],
         ))

@@ -8,10 +8,20 @@ fix?" Each agent sees something the others cannot.
 |---|---|---|---|
 | Orchestrator | `create_harness()` in `agent.py` | Claude Sonnet 5 | The private application logs, through the MCP server in `logs_mcp.py` |
 | AWS DevOps Agent | A remote agent behind its managed MCP endpoint, loaded with Strands `MCPClient` | Managed by AWS | Your AWS resources: alarms, deployments, topology |
-| Security reviewer | `create_harness()` in `agent.py`, given to the orchestrator as a tool | Claude Opus 5.5 | Only the proposal and the evidence that the orchestrator sends |
+| Security reviewer | `create_harness()` in `agent.py` | Claude Opus 5.5 | Only the `Diagnosis` that the orchestrator returns |
 
-The orchestrator reads the logs, asks the DevOps Agent about the AWS side, and sends its proposed fix
-to the security reviewer before it answers. Neither harness agent gets the shell or file tools.
+A Strands `Graph` runs the question in order:
+
+1. The orchestrator reads the private logs, asks the DevOps Agent about the AWS side, and returns a
+   `Diagnosis`: the cause, the log evidence, the DevOps Agent's findings and a proposed fix.
+2. If it proposes a fix, the security reviewer checks the DevOps Agent's findings and the fix, and
+   returns a `Review`: `APPROVE`, `APPROVE_WITH_CONDITIONS` or `REJECT`.
+3. The first `REJECT` sends the fix back to the orchestrator once to revise it.
+4. `decide()` picks `no_change`, `apply`, `apply_with_conditions` or `escalate`, and
+   `final_response()` writes the answer from the decision, the `Diagnosis` and the `Review`.
+
+The graph's conditional edges are the decision tree. Neither harness agent gets the shell or file
+tools. [architecture.md](architecture.md) explains each part.
 
 Every call is signed with SigV4. You sign `invoke_agent_runtime` with your own AWS credentials. The
 runtime execution role signs the Bedrock calls and the MCP calls to the DevOps Agent. The AWS library
@@ -38,9 +48,10 @@ and replace `LOGS` with a reader for your log store.
 3. If the Agent Space is not in `us-east-1`, set `DEVOPS_AGENT_REGION`.
 
 `deploy.py` turns a name into the id on your laptop, so the runtime role never lists Agent Spaces.
-The role gets `aidevops:CreateChat`, `SendMessage`, `ListRecommendations` and `GetRecommendation` on
-that one Agent Space. These are the actions behind the three tools that `agent.py` allows:
-`devops_chat`, `devops_list_recommendations` and `devops_get_recommendation`.
+The role gets `aidevops:CreateBacklogTask`, `GetBacklogTask`, `ListExecutions` and `ListJournalRecords`
+on that one Agent Space. These are the actions behind the four tools that `agent.py` allows:
+`devops_investigate`, `devops_get_task`, `devops_list_executions` and `devops_list_journal_records`.
+A DevOps Agent investigation takes 5 to 8 minutes, so one question takes about 10 minutes.
 
 ## Run it
 
@@ -48,7 +59,23 @@ that one Agent Space. These are the actions behind the three tools that `agent.p
 cd 02-devops-harness
 uv sync
 uv run deploy.py      # deploy the DevOpsHarness stack
-uv run cli.py         # ask a question; each tool call prints as one line
+uv run cli.py         # ask a question
+```
+
+`cli.py` prints each graph step, each tool call, the decision, and then the final answer:
+
+```text
+[orchestrator]
+  -> devops_investigate
+  -> logs_recent_errors
+  -> devops_get_task
+  -> devops_list_journal_records
+[security_review]
+
+[decision] apply_with_conditions
+
+## Decision: apply_with_conditions
+...
 ```
 
 To run without a deploy, start `uv run agent.py` and post to it on port 8080. It needs your AWS
@@ -64,4 +91,5 @@ curl -s localhost:8080/invocations -d '{"prompt": "Checkout customers are seeing
    service. The orchestrator says that the AWS side does not confirm the cause.
 2. The DevOps Agent MCP server offers 35 tools. `agent.py` allows three. The 5 to 8 minute
    `investigate` tool needs polling, so it is not in this first version.
-3. One question takes about 3 to 4 minutes. Most of that time is the DevOps Agent.
+3. One question takes about 3 minutes. Most of that time is the DevOps Agent. A revision after a
+   `REJECT` adds about 1 to 2 minutes.

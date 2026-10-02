@@ -620,6 +620,7 @@ dependencies = [
     { name = "bedrock-agentcore" },
     { name = "mcp" },
     { name = "mcp-proxy-for-aws" },
+    { name = "pydantic" },
     { name = "strands-agents" },
     { name = "strands-harness" },
 ]
@@ -635,6 +636,7 @@ requires-dist = [
     { name = "bedrock-agentcore", specifier = ">=1.23" },
     { name = "mcp", specifier = ">=1.20,<2" },
     { name = "mcp-proxy-for-aws", specifier = ">=1.7" },
+    { name = "pydantic", specifier = ">=2" },
     { name = "strands-agents", specifier = ">=1.0" },
     { name = "strands-harness", specifier = ">=0.1.2" },
 ]
