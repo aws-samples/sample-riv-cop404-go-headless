@@ -2,7 +2,10 @@
 
     uv run cli.py "a task tracker MVP with projects, tasks and a summary"
     uv run cli.py --goal-file goal.md --yes         answer every question with its default
-    uv run cli.py --work-item sdlc-1a2b... --download   fetch the code of an earlier run
+    uv run cli.py --app taskflow "a task tracker ..."   name the app, or be asked for a name
+    uv run cli.py --download taskflow                  fetch the code, then serve the app on a
+                                                       local URL that forwards through SigV4
+    uv run cli.py --apps                               list the apps and their work items
     uv run cli.py --stage review --work-item sdlc-1a2b...   one stage on existing work
 
 The cycle, and the three places where it stops for you:
@@ -26,6 +29,9 @@ MCP servers come from --mcp, then ./mcp.json, then ~/.agents/mcp.json, then
 """
 
 import argparse
+import http.server
+import io
+import re
 import base64
 import json
 import os
@@ -50,7 +56,11 @@ POLL_SECONDS = 5  # how often to ask the runtime what the running stage has said
 STAGE_MINUTES = 90  # how long one stage may run before this side gives up on it
 HEARTBEAT_SECONDS = 60  # how long a quiet stage may go before this side says it is alive
 OUT = Path("out")  # where downloads go, one zip and one folder per work item
-YES = ("y", "yes")
+APPS_FILE = OUT / "apps.json"  # app name -> work item, written when a run starts
+SERVE_PORT = 8765  # the local port of the SigV4 proxy that --download starts
+# The answers a person types at a yes-or-no question. Anything else is asked again.
+YES = ("y", "yes", "yea", "yeah", "yep", "yup", "ok", "okay", "sure", "approve", "approved")
+NO = ("n", "no", "nope", "nah", "stop")
 
 # One line per stage, printed when it starts, so a person watching knows what it is for.
 STAGE_PURPOSE = {
@@ -288,10 +298,10 @@ def plan(agentcore, arn, work_item: str, goal: str, servers: dict, auto_yes: boo
         else:
             answer = ui.ask_text(question)
         telemetry.log("features decision", work_item=work_item,
-                      answer=answer if answer.lower() in YES + ("n", "no") else "changes")
-        if answer.lower() in YES:
+                      answer=answer if answer.strip(" .!").lower() in YES + NO else "changes")
+        if answer.strip(" .!").lower() in YES:
             return True
-        if answer.lower() in ("n", "no"):
+        if answer.strip(" .!").lower() in NO:
             return False
         task = (f"A person read features.md and asked for these changes:\n\n{answer}\n\n"
                 f"Update features.md, requirements.md and spec.md to match. The goal:\n\n{goal}")
@@ -300,15 +310,32 @@ def plan(agentcore, arn, work_item: str, goal: str, servers: dict, auto_yes: boo
 
 
 def download(agentcore, arn: str, work_item: str, out: Path = OUT) -> Path | None:
-    """Save the workspace as out/<work item>.zip, unzip it beside the zip, and return it."""
+    """Save the workspace as out/<work item>.zip, unzip it beside the zip, and return it.
+
+    A session that AgentCore already ended comes back in a new microVM with an empty
+    workspace. Then the earlier download is kept, never overwritten with an empty zip, and it
+    is put back in the new workspace so the app can still be served.
+    """
     got = invoke(agentcore, arn, work_item, {"command": "bundle", "work_item": work_item})
     if got.get("type") != "bundle":
         ui.fail(f"the download failed: {got.get('message', got.get('text', 'no reply'))}")
         return None
+    data = base64.b64decode(got["zip_base64"])
+    zip_path, folder = out / f"{work_item}.zip", out / work_item
+    if not zipfile.ZipFile(io.BytesIO(data)).namelist():
+        if not zip_path.exists():
+            ui.fail("the session ended and its workspace is gone, and there is no earlier download")
+            return None
+        ui.warn("the session ended, so the code comes from your earlier download")
+        restored = invoke(agentcore, arn, work_item, {
+            "command": "restore", "work_item": work_item,
+            "zip_base64": base64.b64encode(zip_path.read_bytes()).decode()})
+        if restored.get("type") != "restored":
+            ui.fail(f"could not put the code back: {restored.get('message', 'no reply')}")
+        ui.download(zip_path.resolve(), folder.resolve(), zip_path.stat().st_size)
+        return zip_path
     out.mkdir(parents=True, exist_ok=True)
-    zip_path = out / f"{work_item}.zip"
-    zip_path.write_bytes(base64.b64decode(got["zip_base64"]))
-    folder = out / work_item
+    zip_path.write_bytes(data)
     with zipfile.ZipFile(zip_path) as archive:
         archive.extractall(folder)  # extractall drops absolute paths and ".." parts
     ui.download(zip_path.resolve(), folder.resolve(), got.get("bytes", 0))
@@ -345,18 +372,126 @@ def release_gate(agentcore, arn, work_item: str, auto_yes: bool) -> str:
         ui.auto(question, "yes")
         answer = "yes"
     else:
-        answer = ui.ask_text(question)
+        answer = ui.ask_text(question).strip(" .!").lower()
+        while answer not in YES + NO:  # ask again, rather than read a typo as a no
+            answer = ui.ask_text("Please type yes or no").strip(" .!").lower()
     telemetry.log("human decision", work_item=work_item, answer=answer or "none")
     telemetry.record_decision(answer)
     return answer
 
 
-def run(goal: str, servers: dict, work_item: str, auto_yes: bool, out: Path) -> int:
+def slug(text: str) -> str:
+    """Return a short app name from free text, such as 'task-tracker-mvp'."""
+    words = [w for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in ("a", "an", "the")]
+    return "-".join(words[:3]) or "app"
+
+
+def load_apps() -> dict:
+    return json.loads(APPS_FILE.read_text()) if APPS_FILE.exists() else {}
+
+
+def remember_app(name: str, work_item: str, goal: str) -> None:
+    """Record that this app name belongs to this work item, so --download can find it."""
+    apps = load_apps()
+    apps[name] = {"work_item": work_item, "goal": goal[:200], "created": time.strftime("%Y-%m-%d %H:%M")}
+    APPS_FILE.parent.mkdir(parents=True, exist_ok=True)
+    APPS_FILE.write_text(json.dumps(apps, indent=2) + "\n")
+
+
+def app_name(given: str | None, goal: str, auto_yes: bool) -> str:
+    """Return the app name: --app, or the answer to a question with a default from the goal."""
+    if given:
+        return slug(given)
+    default, taken = slug(goal), load_apps()
+    for number in range(2, 100):
+        if default not in taken:
+            break
+        default = f"{slug(goal)}-{number}"
+    if auto_yes:
+        ui.auto("App name", default)
+        return default
+    return slug(ui.ask("App name, for uv run cli.py --download <name> later", default))
+
+
+def resolve_app(name: str) -> str:
+    """Return the work item of an app name, or a work item id given as the name."""
+    if name.startswith("sdlc-"):
+        return name
+    apps = load_apps()
+    if name not in apps:
+        known = ", ".join(sorted(apps)) or "none yet"
+        raise SystemExit(f"no app named {name!r} in {APPS_FILE}. Known apps: {known}")
+    return apps[name]["work_item"]
+
+
+def serve(agentcore, arn: str, work_item: str, port: int) -> int:
+    """Start the app in its microVM, then forward a local URL to it through SigV4 calls.
+
+    The app listens on 127.0.0.1 inside the microVM, which nothing outside can reach. This
+    local server takes each request from your browser, sends it as one signed
+    invoke_agent_runtime call with the `proxy` command, and returns the app's answer. It binds
+    127.0.0.1, so only this laptop can use the URL.
+    """
+    ui.info("Starting the app inside its AgentCore session. This installs its dependencies.")
+    started = invoke(agentcore, arn, work_item, {"command": "app_start", "work_item": work_item})
+    if started.get("type") != "app":
+        ui.fail(started.get("message", "the app did not start"))
+        if started.get("log"):
+            ui.console.print(started["log"])
+        return 1
+
+    class Forward(http.server.BaseHTTPRequestHandler):
+        def forward(self) -> None:
+            length = int(self.headers.get("Content-Length") or 0)
+            body = self.rfile.read(length) if length else b""
+            try:
+                got = invoke(agentcore, arn, work_item, {
+                    "command": "proxy", "work_item": work_item, "method": self.command,
+                    "path": self.path, "headers": dict(self.headers.items()),
+                    "body_base64": base64.b64encode(body).decode()})
+            except (BotoCoreError, ClientError) as error:
+                got = {"type": "error", "message": str(error)}
+            if got.get("type") != "response":
+                data = str(got.get("message", "no answer")).encode()
+                self.send_response(502)
+                self.send_header("Content-Type", "text/plain")
+            else:
+                data = base64.b64decode(got["body_base64"])
+                self.send_response(got["status"])
+                for key, value in got.get("headers", {}).items():
+                    self.send_header(key, value)
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = do_HEAD = do_OPTIONS = forward
+
+        def log_message(self, format, *args):  # noqa: A002, one quiet line per request
+            ui.console.print(f"  [muted]{self.command} {self.path} -> {args[1] if len(args) > 1 else ''}[/]")
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", port), Forward)
+    ui.serving(f"http://127.0.0.1:{port}/", started.get("start", ""))
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+        invoke(agentcore, arn, work_item, {"command": "app_stop", "work_item": work_item})
+        ui.info("Stopped the app and the local URL.")
+    return 0
+
+
+def run(goal: str, servers: dict, work_item: str, auto_yes: bool, out: Path,
+        name: str | None = None) -> int:
     """Run the whole cycle, with the three stops for a person."""
     session = boto3.Session()
     agentcore = client(session)
     arn = runtime_arn(session)
     ui.banner(work_item, goal)
+    name = app_name(name, goal, auto_yes)
+    remember_app(name, work_item, goal)
+    ui.ok(f"app {name}: run  uv run cli.py --download {name}  later to get the code and a URL")
 
     with telemetry.span("factory.run", work_item=work_item):
         goal = clarify(agentcore, arn, work_item, goal, servers, auto_yes)
@@ -375,7 +510,8 @@ def run(goal: str, servers: dict, work_item: str, auto_yes: bool, out: Path) -> 
             return 1
 
         if release_gate(agentcore, arn, work_item, auto_yes).lower() not in YES:
-            ui.info("Not released. The code is still in the download and the workspace.")
+            ui.info("Not released, so the release agent did not run.")
+            ui.next_steps(out / work_item)
             telemetry.flush()
             return 2
         release = stage(agentcore, arn, work_item, "release",
@@ -383,6 +519,7 @@ def run(goal: str, servers: dict, work_item: str, auto_yes: bool, out: Path) -> 
         ui.artifacts(release.get("artifacts", []), "released files")
         download(agentcore, arn, work_item, out)  # again, so the zip holds release.md
         ui.ok(f"released {work_item}")
+        ui.next_steps(out / work_item)
         telemetry.flush()
         return 0
 
@@ -394,8 +531,14 @@ def main() -> int:
     parser.add_argument("--mcp", help="an mcpServers config file")
     parser.add_argument("--work-item", help="reuse an existing work item id")
     parser.add_argument("--stage", help="run only this stage on an existing work item")
-    parser.add_argument("--download", action="store_true",
-                        help="download the code of --work-item and show it")
+    parser.add_argument("--app", help="the name of the app this run builds")
+    parser.add_argument("--download", nargs="?", const=True, metavar="APP",
+                        help="download the code of APP (or --work-item), then serve the app")
+    parser.add_argument("--no-serve", action="store_true",
+                        help="with --download, only download the code")
+    parser.add_argument("--port", type=int, default=SERVE_PORT,
+                        help=f"the local port for the app URL (default {SERVE_PORT})")
+    parser.add_argument("--apps", action="store_true", help="list the apps and their work items")
     parser.add_argument("--out", default=str(OUT), help="the download folder (default: out)")
     parser.add_argument("--yes", action="store_true",
                         help="take every default and approve every gate")
@@ -406,23 +549,38 @@ def main() -> int:
     servers = mcp_servers(args.mcp)
     work_item = args.work_item or f"sdlc-{uuid.uuid4()}"  # 33 characters or longer
 
+    if args.apps:
+        ui.apps(load_apps())
+        return 0
+    if isinstance(args.download, str):
+        work_item = resolve_app(args.download)
+    elif args.download and not args.work_item:
+        parser.error("give --download an app name, or use --download with --work-item")
+
     if args.download or args.stage:
-        if not args.work_item:
-            parser.error("--download and --stage need --work-item")
+        if args.stage and not args.work_item:
+            parser.error("--stage needs --work-item")
         session = boto3.Session()
         agentcore, arn = client(session), runtime_arn(session)
         if args.stage:
             stage(agentcore, arn, work_item, args.stage,
                   args.goal or "Continue this work item.", servers)
-        if args.download and download(agentcore, arn, work_item, out):
-            ui.code(out / work_item)
+        code = 0
+        if args.download:
+            if not download(agentcore, arn, work_item, out):
+                ui.info(f"If an earlier download exists, it is in {(out / work_item).resolve()}")
+                telemetry.flush()
+                return 1
+            ui.next_steps(out / work_item)
+            if not args.no_serve:
+                code = serve(agentcore, arn, work_item, args.port)
         telemetry.flush()
-        return 0
+        return code
 
     goal = Path(args.goal_file).read_text() if args.goal_file else args.goal
     if not goal:
         parser.error("give a goal, or a --goal-file, or --work-item with --stage or --download")
-    return run(goal, servers, work_item, args.yes, out)
+    return run(goal, servers, work_item, args.yes, out, args.app)
 
 
 if __name__ == "__main__":

@@ -20,6 +20,40 @@ Chapter 01 explains that choice in its
 | Chapter                                                   | What it shows                                                                             |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | [01 · Simple Strands harness](01-simple-strands-harness/) | A simple Strands harness deployed on AgentCore Runtime, with SigV4 auth and session state |
+| [02 · DevOps harness](02-devops-harness/)                 | An orchestrator that combines private logs, the AWS DevOps Agent over A2A, and a security reviewer |
+| [05 · Software factory](05-software-factory/)             | Six agents turn one product goal into tested code and a release, and you approve each step |
+
+## Chapter 05: the software factory
+
+Chapter 05 turns one product goal into tested code and a release. An example goal is "a task
+tracker MVP with projects, tasks, workflow, assignment and a summary". Six agents run in turn on
+AgentCore Runtime: clarify, plan, build, test, review, and release. The factory stops for you three
+times. You answer its questions, you approve the feature list, and you approve the release. After
+the review, it downloads the code to your laptop as a zip and shows the code in the terminal.
+Every stage writes an OpenTelemetry audit trail to CloudWatch, and every call is signed with SigV4.
+
+To learn the chapter, read these files in order:
+
+1. [architecture.md](05-software-factory/architecture.md) explains what happens when you run the
+   factory and what each component does. It also walks through the code.
+2. [README.md](05-software-factory/README.md) explains how to run the factory, where the code
+   goes, the settings, and the known limits.
+3. The docstring at the top of [evals.py](05-software-factory/evals.py) explains how the agents
+   are graded.
+
+To run the chapter, use these commands:
+
+```bash
+cd 05-software-factory
+uv sync
+uv run deploy.py                           # deploy the SoftwareFactory stack
+uv run cli.py "your product goal here"     # answer the questions, approve, get the code
+uv run test.py --yes                       # the full cycle on a built-in goal, then the checks
+uv run evals.py                            # grade the agents, about two minutes
+npx aws-cdk destroy                        # remove the stack
+```
+
+A goal with five features takes about 15 to 30 minutes.
 
 ## How to run any chapter
 
@@ -32,6 +66,8 @@ uv run cli.py            # chat, then /history, /state, or exit
 npx aws-cdk destroy      # remove the chapter
 ```
 
+Chapter 05 uses the same commands, but its `cli.py` takes a product goal. See the section above.
+
 ## Prerequisites
 
 You need these items for every chapter:
@@ -40,7 +76,8 @@ You need these items for every chapter:
 2. AWS credentials and a Region in your environment or `~/.aws`. A chapter deploys to whichever
    account and Region those credentials point to.
 3. Amazon Bedrock model access in that Region. Chapter 01 uses Claude Sonnet 5 through the
-   `us.anthropic.claude-sonnet-5` inference profile, so the Region must be a US Region.
+   `us.anthropic.claude-sonnet-5` inference profile, and so does chapter 05. The Region must be a
+   US Region.
 
 ## Security
 

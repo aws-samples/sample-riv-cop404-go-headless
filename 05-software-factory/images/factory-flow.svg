@@ -116,24 +116,20 @@
 <text x="216" y="332" font-size="9.5" fill="#ffffff" text-anchor="start" font-weight="normal">A stage that sends nothing for 10 minutes fails with a reason. No stage runs longer than 80 minutes.</text>
 <text x="216" y="348" font-size="9.5" fill="#ffffff" text-anchor="start" font-weight="normal">An MCP server whose command the runtime does not have is skipped, so it cannot fail every stage.</text>
 <text x="216" y="364" font-size="9.5" fill="#ffffff" text-anchor="start" font-weight="normal">Every tool call is logged and streamed, so a quiet stage still shows what it is running.</text>
-<rect x="188.0" y="428" width="170" height="48" rx="5" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1.2"/>
-<text x="273.0" y="448" font-size="10" fill="#1a1a2e" text-anchor="middle" font-weight="600">Amazon Bedrock</text>
-<text x="273.0" y="462" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">Claude Sonnet 5 runs every agent</text>
-<line x1="273.0" y1="406" x2="273.0" y2="426" stroke="#0052CC" stroke-width="1.4" marker-end="url(#m-b)"/>
-<rect x="372.66666666666663" y="428" width="170" height="48" rx="5" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1.2"/>
-<text x="457.66666666666663" y="448" font-size="10" fill="#1a1a2e" text-anchor="middle" font-weight="600">AWS MCP Server</text>
-<text x="457.66666666666663" y="462" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">AWS documentation and APIs</text>
-<line x1="457.66666666666663" y1="406" x2="457.66666666666663" y2="426" stroke="#0052CC" stroke-width="1.4" marker-end="url(#m-b)"/>
-<rect x="557.3333333333333" y="428" width="170" height="48" rx="5" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1.2" stroke-dasharray="4 3"/>
-<text x="642.3333333333333" y="448" font-size="10" fill="#1a1a2e" text-anchor="middle" font-weight="600">AWS DevOps Agent</text>
-<text x="642.3333333333333" y="462" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">A2A, your Agent Space, optional</text>
-<line x1="642.3333333333333" y1="406" x2="642.3333333333333" y2="426" stroke="#0052CC" stroke-width="1.4" marker-end="url(#m-b)"/>
-<rect x="742.0" y="428" width="170" height="48" rx="5" fill="#FF9900" stroke="#FF9900" stroke-width="1.2"/>
-<text x="827.0" y="448" font-size="10" fill="#1a1a2e" text-anchor="middle" font-weight="600">Amazon CloudWatch</text>
-<text x="827.0" y="462" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">metrics, X-Ray traces, logs</text>
-<line x1="827.0" y1="406" x2="827.0" y2="426" stroke="#FF9900" stroke-width="1.4" marker-end="url(#m-o)"/>
+<rect x="188.0" y="428" width="220" height="48" rx="5" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1.2"/>
+<text x="298.0" y="448" font-size="10" fill="#1a1a2e" text-anchor="middle" font-weight="600">Amazon Bedrock</text>
+<text x="298.0" y="462" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">Claude Sonnet 5 runs every agent</text>
+<line x1="298.0" y1="406" x2="298.0" y2="426" stroke="#0052CC" stroke-width="1.4" marker-end="url(#m-b)"/>
+<rect x="440.0" y="428" width="220" height="48" rx="5" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1.2"/>
+<text x="550.0" y="448" font-size="10" fill="#1a1a2e" text-anchor="middle" font-weight="600">AWS MCP Server</text>
+<text x="550.0" y="462" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">AWS documentation and APIs</text>
+<line x1="550.0" y1="406" x2="550.0" y2="426" stroke="#0052CC" stroke-width="1.4" marker-end="url(#m-b)"/>
+<rect x="692.0" y="428" width="220" height="48" rx="5" fill="#FF9900" stroke="#FF9900" stroke-width="1.2"/>
+<text x="802.0" y="448" font-size="10" fill="#1a1a2e" text-anchor="middle" font-weight="600">Amazon CloudWatch</text>
+<text x="802.0" y="462" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">metrics, X-Ray traces, logs</text>
+<line x1="802.0" y1="406" x2="802.0" y2="426" stroke="#0052CC" stroke-width="1.4" marker-end="url(#m-b)"/>
 <text x="188" y="492" font-size="8.5" fill="#6b7a90" text-anchor="start" font-weight="700">THE RUNTIME SIGNS EACH OF THESE CALLS WITH SigV4, AS ITS EXECUTION ROLE</text>
-<path d="M81 280 L81 506 L827.0 506 L827.0 478" fill="none" stroke="#FF9900" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#m-o)"/>
+<path d="M81 280 L81 506 L1054.0 506 L1054.0 478" fill="none" stroke="#FF9900" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#m-o)"/>
 <rect x="92" y="500" width="262" height="12" fill="#ffffff"/>
 <text x="96" y="509" font-size="8" fill="#9a5b00" text-anchor="start" font-weight="normal">cli.py sends its own spans and your decisions too</text>
 <rect x="0" y="518" width="912" height="110" rx="8" fill="#232F3E" stroke="#232F3E" stroke-width="1.2"/>

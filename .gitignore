@@ -42,9 +42,12 @@ cdk.context.json
 .vscode/
 *.swp
 
-# Local agent task state
+# Local agent task state and Kiro tool settings
 .seed_task_id
+.kiro/
 
 # Code that cli.py downloads from a work item
 05-software-factory/out/
-05-software-factory/factory.env
+
+# Your Agent Space settings for chapter 02. Copy devops.env.example to start.
+02-devops-harness/devops.env

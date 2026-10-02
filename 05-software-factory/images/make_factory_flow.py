@@ -134,10 +134,10 @@ for i, s in enumerate([
 services = [
     ("Amazon Bedrock", "Claude Sonnet 5 runs every agent", "#e6f0ff", "#b3d4ff", False),
     ("AWS MCP Server", "AWS documentation and APIs", "#e6f0ff", "#b3d4ff", False),
-    ("AWS DevOps Agent", "A2A, your Agent Space, optional", "#e6f0ff", "#b3d4ff", True),
     ("Amazon CloudWatch", "metrics, X-Ray traces, logs", ORANGE, ORANGE, False),
 ]
-bw, gap = 170, (724 - 4 * 170) / 3
+bw = 220
+gap = (724 - len(services) * bw) / (len(services) - 1)
 for i, (name, sub, fill, stroke, dash) in enumerate(services):
     bx = 188 + i * (bw + gap)
     rect(bx, 428, bw, 48, fill, stroke, dash=dash)
