@@ -133,16 +133,6 @@ code. Each suite must score 0.8 or more, and the command exits 1 when a suite sc
 score also goes to CloudWatch as `factory_eval_score`. The docstring of `evals.py` explains the
 scoring and how to add a case.
 
-The workflow `.github/workflows/05-software-factory-evals.yml` runs the same command on every
-pull request that changes `agent.py`, `evals.py`, `telemetry.py`, or the dependencies. It signs
-in to AWS through a GitHub OIDC role, so GitHub stores no access key. Before the first run, do
-these steps:
-
-1. Create an IAM role that trusts the GitHub OIDC provider for this repository.
-2. Give the role `bedrock:InvokeModel` and `bedrock:InvokeModelWithResponseStream` on the
-   Claude Sonnet 5 inference profile, and `cloudwatch:PutMetricData`.
-3. Set the role ARN as the repository variable `FACTORY_EVALS_ROLE_ARN`.
-
 ## Configuration
 
 These environment variables change the defaults:
