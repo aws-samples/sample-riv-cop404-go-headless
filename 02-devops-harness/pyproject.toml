@@ -8,6 +8,7 @@ dependencies = [
     "bedrock-agentcore>=1.23",
     "mcp>=1.20,<2",  # logs_mcp.py uses FastMCP, which mcp 2 renamed
     "mcp-proxy-for-aws>=1.7",  # the AWS SigV4 transport for the DevOps Agent MCP endpoint
+    "pydantic>=2",  # the Diagnosis and Review structured outputs in agent.py
     "strands-agents>=1.0",
     "strands-harness>=0.1.2",
 ]

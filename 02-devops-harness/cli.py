@@ -3,7 +3,8 @@
     uv run cli.py
 
 Needs the DevOpsHarness stack. One run is one runtime session, so the orchestrator remembers
-the conversation. Each tool call prints as one line, for example "-> logs_recent_errors".
+the conversation. Each graph step prints as "[orchestrator]" or "[security_review]", each tool
+call as one line, for example "-> logs_recent_errors", and then "[decision] apply" and the answer.
 
     /state      models, tools, loop cycles and tokens held by the runtime
     exit        quit
@@ -15,6 +16,7 @@ import json
 import uuid
 
 import boto3
+from botocore.config import Config
 
 STACK_NAME = "DevOpsHarness"  # the stack that deploy.py creates
 
@@ -32,7 +34,9 @@ def invoke(client, arn: str, session_id: str, payload: dict):
         runtimeSessionId=session_id,  # AgentCore requires at least 33 characters
         payload=json.dumps(payload).encode(),
     )
-    for line in response["response"].iter_lines():
+    # iter_lines() reads 1024 bytes at a time by default, so the short step and tool lines
+    # would wait in that buffer until the long final answer filled it. Read byte by byte.
+    for line in response["response"].iter_lines(chunk_size=1):
         if line.startswith(b"data: "):
             yield json.loads(line[6:])
 
@@ -47,7 +51,9 @@ def print_state(state: dict) -> None:
 
 def main() -> None:
     session = boto3.Session()
-    client = session.client("bedrock-agentcore")
+    # The stream is silent while a tool runs (the Opus review can take minutes), so the
+    # default 60-second read timeout would cut the stream off mid-chunk.
+    client = session.client("bedrock-agentcore", config=Config(read_timeout=900))
     arn = runtime_arn(session)
     session_id = str(uuid.uuid4())
     print(f"session {session_id}. Try /state, or exit.")
@@ -63,11 +69,14 @@ def main() -> None:
             print_state(next(invoke(client, arn, session_id, {"command": "state"})))
         elif prompt:
             for chunk in invoke(client, arn, session_id, {"prompt": prompt}):
-                if isinstance(chunk, dict) and "tool" in chunk:
-                    print(f"\n  -> {chunk['tool']}", flush=True)
+                if isinstance(chunk, dict) and "node" in chunk:
+                    print(f"\n[{chunk['node']}]", flush=True)
+                elif isinstance(chunk, dict) and "tool" in chunk:
+                    print(f"  -> {chunk['tool']}", flush=True)
+                elif isinstance(chunk, dict) and "decision" in chunk:
+                    print(f"\n[decision] {chunk['decision']}\n", flush=True)
                 else:
-                    print(chunk, end="", flush=True)
-            print()
+                    print(chunk, flush=True)
 
 
 if __name__ == "__main__":
