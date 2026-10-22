@@ -20,64 +20,96 @@ Chapter 01 explains that choice in its
 | Chapter                                                   | What it shows                                                                             |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | [01 · Simple Strands harness](01-simple-strands-harness/) | A simple Strands harness deployed on AgentCore Runtime, with SigV4 auth and session state |
-| [02 · DevOps harness](02-devops-harness/)                 | An orchestrator that combines private logs, the AWS DevOps Agent over A2A, and a security reviewer |
-| [05 · Software factory](05-software-factory/)             | Six agents turn one product goal into tested code and a release, and you approve each step |
+| [02 · DevOps harness](02-devops-harness/)                 | An orchestrator that combines private logs, the AWS DevOps Agent over remote MCP, and a security reviewer |
 
-## Chapter 05: the software factory
+Every chapter has the same shape. `agent.py` is the code that runs on AgentCore Runtime. `deploy.py`
+builds a code zip and deploys a CDK stack, so you need neither Docker nor Finch. `cli.py` runs on your
+laptop and calls the runtime with your own AWS credentials. `architecture.md` explains the design and
+walks through the code. Read the chapters in order, because each one adds to the one before it.
 
-Chapter 05 turns one product goal into tested code and a release. An example goal is "a task
-tracker MVP with projects, tasks, workflow, assignment and a summary". Six agents run in turn on
-AgentCore Runtime: clarify, plan, build, test, review, and release. The factory stops for you three
-times. You answer its questions, you approve the feature list, and you approve the release. After
-the review, it downloads the code to your laptop as a zip and shows the code in the terminal.
-Every stage writes an OpenTelemetry audit trail to CloudWatch, and every call is signed with SigV4.
+## Chapter 01: a simple Strands harness
+
+Chapter 01 is the smallest harness that is still a harness: one Strands agent, two tools, SigV4
+authentication and a session state that you can read. Each `cli.py` run is one runtime session, and
+each session gets its own microVM, so the notes that one session saves are on a disk that no other
+session can read.
 
 To learn the chapter, read these files in order:
 
-1. [architecture.md](05-software-factory/architecture.md) explains what happens when you run the
-   factory and what each component does. It also walks through the code.
-2. [README.md](05-software-factory/README.md) explains how to run the factory, where the code
-   goes, the settings, and the known limits.
-3. The docstring at the top of [evals.py](05-software-factory/evals.py) explains how the agents
-   are graded.
+1. [README.md](01-simple-strands-harness/README.md) explains why the agent sits behind an AWS API
+   and not on a remote box with a coding CLI.
+2. [architecture.md](01-simple-strands-harness/architecture.md) explains the design, with diagrams.
+3. [agent.py](01-simple-strands-harness/agent.py) is the agent, its tools and its entrypoint.
 
 To run the chapter, use these commands:
 
 ```bash
-cd 05-software-factory
+cd 01-simple-strands-harness
 uv sync
-uv run deploy.py                           # deploy the SoftwareFactory stack
-uv run cli.py "your product goal here"     # answer the questions, approve, get the code
-uv run test.py --yes                       # the full cycle on a built-in goal, then the checks
-uv run evals.py                            # grade the agents, about two minutes
-npx aws-cdk destroy                        # remove the stack
+uv run deploy.py         # deploy the SimpleStrandsHarness stack, about a minute
+uv run cli.py            # chat, then /history, /state, or exit
+uv run test.py           # check the loop, the tools, the session disk and the history
+npx aws-cdk destroy      # remove the stack
 ```
 
-A goal with five features takes about 15 to 30 minutes.
+## Chapter 02: the DevOps harness
 
-## How to run any chapter
+Chapter 02 builds your own DevOps orchestrator and composes the AWS DevOps Agent into it, headless.
+Three agents answer one operational question, for example "Checkout customers are seeing errors.
+What is the cause and the fix?" A Strands `Graph` runs them in order, and its conditional edges are
+the decision tree:
+
+1. The orchestrator (Claude Sonnet 5) reads private logs through a local MCP server and starts a
+   DevOps Agent investigation through the DevOps Agent remote MCP endpoint. It returns a diagnosis
+   with a proposed fix.
+2. The security reviewer (Claude Opus 5.5) checks the DevOps Agent's findings and the fix. It
+   answers approve, approve with conditions, or reject. The first reject sends the fix back once.
+3. Code, not a model, picks the decision (`no_change`, `apply`, `apply_with_conditions` or
+   `escalate`) and writes the final answer.
+
+The private logs are mocked in `logs_mcp.py`, so no extra AWS service is deployed for them.
+
+To learn the chapter, read these files in order:
+
+1. [README.md](02-devops-harness/README.md) explains the three agents, the Agent Space settings and
+   the known limits.
+2. [architecture.md](02-devops-harness/architecture.md) explains the graph, the SigV4 identities and
+   the IAM grants, and walks through the code.
+3. [agent.py](02-devops-harness/agent.py) is the graph, and
+   [logs_mcp.py](02-devops-harness/logs_mcp.py) is the mocked logs server.
+
+To run the chapter, you need an AWS DevOps Agent Space. Copy `devops.env.example` to `devops.env`
+and set `AGENT_SPACE_ID` to the id or the name of your Agent Space. Then use these commands:
 
 ```bash
-cd 01-simple-strands-harness
-npx aws-cdk bootstrap    # once per account and Region
-uv run deploy.py         # builds, deploys, and names the next step
-uv run test.py           # prints the deployed resources and checks them
-uv run cli.py            # chat, then /history, /state, or exit
-npx aws-cdk destroy      # remove the chapter
+cd 02-devops-harness
+cp devops.env.example devops.env    # then set AGENT_SPACE_ID
+uv sync
+uv run deploy.py                    # deploy the DevOpsHarness stack
+uv run cli.py                       # type a question at the > prompt
+npx aws-cdk destroy                 # remove the stack
 ```
 
-Chapter 05 uses the same commands, but its `cli.py` takes a product goal. See the section above.
+`cli.py` prints each graph step, each tool call and the decision, then the final answer. A DevOps
+Agent investigation takes 5 to 8 minutes, so one question takes about 10 minutes.
 
 ## Prerequisites
 
 You need these items for every chapter:
 
 1. [uv](https://docs.astral.sh/uv/) and Node.js for `npx`.
-2. AWS credentials and a Region in your environment or `~/.aws`. A chapter deploys to whichever
-   account and Region those credentials point to.
-3. Amazon Bedrock model access in that Region. Chapter 01 uses Claude Sonnet 5 through the
-   `us.anthropic.claude-sonnet-5` inference profile, and so does chapter 05. The Region must be a
-   US Region.
+2. AWS credentials and a US Region in your environment or `~/.aws`. A chapter deploys to whichever
+   account and Region those credentials point to. The examples use `us-west-2`.
+3. A CDK bootstrap in that account and Region. Run `npx aws-cdk bootstrap` once, from any chapter
+   folder.
+4. Amazon Bedrock model access in that Region. Every chapter uses Claude Sonnet 5 through the
+   `us.anthropic.claude-sonnet-5` inference profile. Chapter 02 also uses Claude Opus 5.5 through
+   `us.anthropic.claude-opus-5-5`.
+5. For chapter 02 only, an AWS DevOps Agent Space. Without one, the orchestrator runs without the
+   DevOps Agent tools.
+
+Each chapter deploys its own stack, so you can run one chapter without the others. Remove a stack
+when you finish with it, because a deployed runtime keeps its IAM role and logs.
 
 ## Security
 
