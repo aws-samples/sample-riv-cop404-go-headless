@@ -1,0 +1,16 @@
+[project]
+name = "cop404-devops-agent-roundtrip"
+version = "0.1.0"
+description = "COP404 chapter 03 — DevOps Agent and your agent delegating to each other"
+requires-python = ">=3.12"
+dependencies = [
+    "aws-cdk-lib>=2.269.0",
+    "constructs>=10.0.0",
+    "boto3>=1.40.0",
+    "botocore>=1.40.0",
+    "httpx>=0.28.0",
+    "strands-agents>=1.0",
+]
+
+[tool.uv]
+package = false
