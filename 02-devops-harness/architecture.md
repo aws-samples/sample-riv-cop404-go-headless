@@ -4,23 +4,7 @@ This chapter answers one operational question with a Strands Graph on Amazon Bed
 
 ## Process
 
-```mermaid
-flowchart LR
-    you["You<br/>cli.py"] -- "invoke_agent_runtime<br/>SigV4, your credentials" --> orch
-    subgraph runtime["AgentCore Runtime microVM: one Strands Graph"]
-        orch["orchestrator<br/>create_harness()<br/>Claude Sonnet 5<br/>returns a Diagnosis"]
-        logs["logs_mcp.py<br/>stdio MCP server<br/>mocked logs"]
-        rev["security_review<br/>create_harness()<br/>Claude Opus 5.5<br/>returns a Review"]
-        dec{"decide()"}
-        orch -- "logs_* tools" --> logs
-        orch -- "a fix is proposed" --> rev
-        rev -- "REJECT, first time" --> orch
-        orch -- "no fix" --> dec
-        rev -- "APPROVE, CONDITIONS,<br/>or second REJECT" --> dec
-    end
-    orch -- "devops_* tools<br/>MCP over HTTPS, SigV4, runtime role" --> devops["AWS DevOps Agent<br/>remote MCP server<br/>your Agent Space"]
-    dec -- "final_response()" --> you
-```
+![One question, one graph run: cli.py invokes the AgentCore Runtime with SigV4. In the microVM the orchestrator, Claude Sonnet 5, reads mocked logs through logs_mcp.py and calls the AWS DevOps Agent over remote MCP. A proposed fix goes to security_review, Claude Opus 5.5, which can reject once. decide() picks the decision and final_response() streams back](images/graph.png)
 
 You run `uv run cli.py` on your laptop and type a question, for example "Checkout customers are seeing errors in the last 30 minutes. What is the cause and the fix?" These things then happen:
 
@@ -43,7 +27,7 @@ The terminal prints one line for each step and each tool call:
 [decision] apply_with_conditions
 ```
 
-One question takes about 3 minutes, and most of that time is the DevOps Agent. A revision adds about 1 to 2 minutes. Type `/state` to see the models, tools, loop cycles and tokens.
+One question takes about 10 minutes, and most of that time is the DevOps Agent investigation. A revision after a `REJECT` adds about 1 to 2 minutes. Type `/state` to see the models, tools, loop cycles and tokens.
 
 ## Components
 
@@ -171,15 +155,15 @@ yield {"decision": decide(graph.state)}
 yield final_response(graph.state)
 ```
 
-## Deploy
+## Without an Agent Space
 
-1. Copy `devops.env.example` to `devops.env`, and set `AGENT_SPACE_ID` to the id or the name of your Agent Space. `devops.env` is not committed.
-2. If the Agent Space is not in `us-east-1`, set `DEVOPS_AGENT_REGION`.
-3. Run `uv sync`, and then `uv run deploy.py`. `deploy.py` turns the space name into its id on your laptop, builds the linux/arm64 code zip, and deploys the `DevOpsHarness` stack.
-4. Run `uv run cli.py`, and ask a question.
-5. To remove the stack, run `npx aws-cdk destroy` in the chapter folder.
+`deploy.py` turns an Agent Space name into its id on your laptop, so the runtime role never lists Agent Spaces. Without `AGENT_SPACE_ID`, the stack deploys without the `DevOpsAgentMcp` statement, and the orchestrator runs with only the logs tools. The `Diagnosis` then says that the DevOps Agent was unavailable.
 
-Without `AGENT_SPACE_ID`, the stack deploys without the `DevOpsAgentMcp` statement, and the orchestrator runs with only the logs tools. The `Diagnosis` then says that the DevOps Agent was unavailable.
+## Known limits
+
+1. The logs are mocked. The DevOps Agent finds no AWS resources for the mocked `payments` service, so the orchestrator says that the AWS side does not confirm the cause. When the Agent Space is chapter 03's and its demo workload is deployed, the DevOps Agent finds the real fault in `checkout-service` instead, which the mocked logs do not mention, and the security reviewer flags the mismatch.
+2. The DevOps Agent MCP server offers 35 tools. `agent.py` allows four.
+3. One question takes about 10 minutes, most of it the DevOps Agent investigation. A revision after a `REJECT` adds about 1 to 2 minutes.
 
 ## Appendix A: What Strands harness is
 

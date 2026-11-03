@@ -1,0 +1,57 @@
+<svg viewBox="0 0 912 362" xmlns="http://www.w3.org/2000/svg" role="img" font-family="Helvetica, Arial, sans-serif">
+<defs><marker id="d" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#232F3E"/></marker><marker id="o" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF9900"/></marker><marker id="r" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d13212"/></marker></defs>
+<text x="16" y="14" font-size="8.5" fill="#6b7a90" font-weight="700">ONE QUESTION, ONE GRAPH RUN</text>
+<text x="896" y="14" font-size="8.5" fill="#6b7a90" text-anchor="end">your machine, then AWS</text>
+<!-- you -->
+<rect x="16" y="90" width="130" height="110" rx="8" fill="#f8f9fb" stroke="#dfe1e6" stroke-width="1.2"/>
+<text x="81" y="108" font-size="9.5" fill="#1a1a2e" text-anchor="middle" font-weight="700">you</text>
+<rect x="28" y="118" width="106" height="26" rx="5" fill="#232F3E"/>
+<text x="81" y="135" font-size="9.5" fill="#ffffff" text-anchor="middle" font-weight="600" font-family="SFMono-Regular, Menlo, Consolas, monospace">uv run cli.py</text>
+<text x="81" y="162" font-size="8" fill="#44546f" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, monospace">invoke_agent_runtime</text>
+<text x="81" y="176" font-size="8" fill="#44546f" text-anchor="middle">SigV4, your credentials</text>
+<!-- runtime frame -->
+<rect x="186" y="64" width="520" height="250" rx="8" fill="none" stroke="#232F3E" stroke-width="1.6"/>
+<text x="690" y="84" font-size="9.5" fill="#1a1a2e" font-weight="700" text-anchor="end">AgentCore Runtime microVM: one Strands Graph</text>
+<!-- orchestrator -->
+<rect x="210" y="102" width="160" height="84" rx="5" fill="#FF9900" stroke="#FF9900" stroke-width="1.2"/>
+<text x="290" y="124" font-size="10" fill="#1a1a2e" text-anchor="middle" font-weight="700" font-family="SFMono-Regular, Menlo, Consolas, monospace">orchestrator</text>
+<text x="290" y="140" font-size="8.5" fill="#1a1a2e" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, monospace">create_harness()</text>
+<text x="290" y="154" font-size="8.5" fill="#1a1a2e" text-anchor="middle">Claude Sonnet 5</text>
+<text x="290" y="168" font-size="8.5" fill="#1a1a2e" text-anchor="middle">returns a Diagnosis</text>
+<!-- security review -->
+<rect x="522" y="102" width="160" height="84" rx="5" fill="#232F3E" stroke="#232F3E" stroke-width="1.2"/>
+<text x="602" y="124" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="700" font-family="SFMono-Regular, Menlo, Consolas, monospace">security_review</text>
+<text x="602" y="140" font-size="8.5" fill="#c9d2de" text-anchor="middle" font-family="SFMono-Regular, Menlo, Consolas, monospace">create_harness()</text>
+<text x="602" y="154" font-size="8.5" fill="#c9d2de" text-anchor="middle">Claude Opus 5.5</text>
+<text x="602" y="168" font-size="8.5" fill="#c9d2de" text-anchor="middle">returns a Review</text>
+<!-- logs -->
+<rect x="210" y="230" width="160" height="60" rx="5" fill="#f8f9fb" stroke="#dfe1e6" stroke-width="1.2"/>
+<text x="290" y="254" font-size="10" fill="#1a1a2e" text-anchor="middle" font-weight="600" font-family="SFMono-Regular, Menlo, Consolas, monospace">logs_mcp.py</text>
+<text x="290" y="270" font-size="8.5" fill="#44546f" text-anchor="middle">stdio MCP server, mocked logs</text>
+<!-- decide -->
+<polygon points="522,260 602,226 682,260 602,294" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1.2"/>
+<text x="602" y="258" font-size="10" fill="#1a1a2e" text-anchor="middle" font-weight="700" font-family="SFMono-Regular, Menlo, Consolas, monospace">decide()</text>
+<text x="602" y="272" font-size="8" fill="#44546f" text-anchor="middle">code picks the decision</text>
+<!-- devops agent -->
+<rect x="740" y="102" width="156" height="84" rx="5" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1.2"/>
+<text x="818" y="128" font-size="10" fill="#1a1a2e" text-anchor="middle" font-weight="700">AWS DevOps Agent</text>
+<text x="818" y="146" font-size="8.5" fill="#44546f" text-anchor="middle">remote MCP server</text>
+<text x="818" y="160" font-size="8.5" fill="#44546f" text-anchor="middle">your Agent Space</text>
+<!-- edges -->
+<line x1="146" y1="144" x2="208" y2="144" stroke="#232F3E" stroke-width="1.4" marker-end="url(#d)"/>
+<line x1="290" y1="186" x2="290" y2="228" stroke="#232F3E" stroke-width="1.4" marker-end="url(#d)"/>
+<text x="298" y="211" font-size="8.5" fill="#44546f" font-family="SFMono-Regular, Menlo, Consolas, monospace">logs_* tools</text>
+<line x1="370" y1="122" x2="520" y2="122" stroke="#232F3E" stroke-width="1.4" marker-end="url(#d)"/>
+<text x="446" y="116" font-size="8.5" fill="#44546f" text-anchor="middle">a fix is proposed</text>
+<line x1="522" y1="146" x2="372" y2="146" stroke="#d13212" stroke-width="1.4" marker-end="url(#r)"/>
+<text x="446" y="160" font-size="8.5" fill="#d13212" text-anchor="middle">REJECT, first time</text>
+<polyline points="370,176 450,176 450,260 520,260" fill="none" stroke="#232F3E" stroke-width="1.4" marker-end="url(#d)"/>
+<text x="458" y="232" font-size="8.5" fill="#44546f">no fix</text>
+<line x1="602" y1="186" x2="602" y2="224" stroke="#232F3E" stroke-width="1.4" marker-end="url(#d)"/>
+<text x="594" y="202" font-size="8" fill="#44546f" text-anchor="end">APPROVE, CONDITIONS,</text>
+<text x="594" y="214" font-size="8" fill="#44546f" text-anchor="end">or second REJECT</text>
+<polyline points="300,102 300,40 818,40 818,100" fill="none" stroke="#232F3E" stroke-width="1.4" marker-end="url(#d)"/>
+<text x="560" y="34" font-size="8.5" fill="#44546f" text-anchor="middle"><tspan font-family="SFMono-Regular, Menlo, Consolas, monospace">devops_*</tspan> tools: MCP over HTTPS, SigV4, the runtime role</text>
+<polyline points="602,294 602,336 81,336 81,202" fill="none" stroke="#FF9900" stroke-width="1.4" stroke-dasharray="5,4" marker-end="url(#o)"/>
+<text x="340" y="352" font-size="9" fill="#b86e00" text-anchor="middle" font-weight="600"><tspan font-family="SFMono-Regular, Menlo, Consolas, monospace">final_response()</tspan>: the decision and the answer stream back</text>
+</svg>

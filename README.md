@@ -9,49 +9,85 @@ a batteries-included DevOps harness. Then we build the shape most teams land in:
 DevOps Agent composed in headless over remote MCP and A2A. Bring your challenges and leave with
 patterns for building composable, robust pipelines that automate complex DevOps workflows end-to-end.
 
+## Prerequisites
+
+You need these items for every chapter:
+
+1. [uv](https://docs.astral.sh/uv/) and Node.js for `npx`. Chapter 03 pins the Node.js version in
+   `.node-version`.
+2. AWS credentials and a US Region in your environment or `~/.aws`. Chapters 01 and 02 deploy to
+   whichever account and Region those credentials point to; the examples use `us-west-2`. Chapter 03
+   deploys to `us-east-1` unless you set `COP404_REGION=us-west-2`, the other Region that has both
+   DevOps Agent and AgentCore.
+3. A CDK bootstrap in each account and Region you deploy to. Run `npx aws-cdk bootstrap` once, from
+   any chapter folder.
+4. Amazon Bedrock model access in that Region. Every chapter uses Claude Sonnet 5 through the
+   `us.anthropic.claude-sonnet-5` inference profile. Chapter 02 also uses Claude Opus 5.5 through
+   `us.anthropic.claude-opus-5-5`.
+5. For chapter 02, an AWS DevOps Agent Space. Chapter 03 creates one, or you can use one that you
+   already have. Without one, the chapter 02 orchestrator runs without the DevOps Agent tools.
+6. For chapter 03, permission to create an Agent Space, and to register a remote agent with the
+   DevOps Agent and associate it with the Agent Space.
+
+No chapter needs Docker or Finch. Each one deploys its code as an AgentCore code zip of Linux arm64
+wheels.
+
 ## Chapters
 
 Each chapter is a folder that deploys on its own with the AWS CDK. Every chapter puts the agent behind
 an AWS API instead of a terminal, so a program calls it with an IAM role and each session is isolated.
 Chapter 01 explains that choice in its
-[rationale](01-simple-strands-harness/README.md#rationale-why-not-a-coding-cli-on-a-remote-box).
+[rationale](01-simple-strands-harness/architecture.md#rationale-why-not-a-coding-cli-on-a-remote-box).
+This README has the diagrams and the steps to deploy, test and run each chapter. Each chapter's
+`architecture.md` explains what happens inside it and walks through the code.
 
+| Chapter | What it shows | Details |
+| --- | --- | --- |
+| [01 · Simple Strands harness](#chapter-01-a-simple-strands-harness) | A simple Strands harness deployed on AgentCore Runtime, with SigV4 auth and session state | [architecture.md](01-simple-strands-harness/architecture.md) |
+| [02 · DevOps harness](#chapter-02-the-devops-harness) | Your orchestrator combines private logs, the AWS DevOps Agent over remote MCP, and a security reviewer | [architecture.md](02-devops-harness/architecture.md) |
+| [03 · DevOps Agent round trip](#chapter-03-the-devops-agent-round-trip) | Your orchestrator hands the AWS DevOps Agent a whole investigation over A2A, and DevOps Agent calls your own specialist agent over A2A | [architecture.md](03-devops-agent-roundtrip/architecture.md) |
 
-| Chapter                                                   | What it shows                                                                             |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| [01 · Simple Strands harness](01-simple-strands-harness/) | A simple Strands harness deployed on AgentCore Runtime, with SigV4 auth and session state |
-| [02 · DevOps harness](02-devops-harness/)                 | An orchestrator that combines private logs, the AWS DevOps Agent over remote MCP, and a security reviewer |
-| [03 · DevOps Agent round trip](03-devops-agent-roundtrip/) | Your orchestrator hands the AWS DevOps Agent a whole investigation over A2A, and DevOps Agent calls your own specialist agent over A2A |
+Read the chapters in order, because each one adds to the one before it. Chapters 02 and 03 compose
+the same AWS DevOps Agent in two ways:
 
-Chapters 01 and 02 have the same shape. `agent.py` is the code that runs on AgentCore Runtime. `deploy.py`
-builds a code zip and deploys a CDK stack, so you need neither Docker nor Finch. `cli.py` runs on your
-laptop and calls the runtime with your own AWS credentials. `architecture.md` explains the design and
-walks through the code. Chapter 03 splits its code across more files, and its README lists them in
-reading order. Read the chapters in order, because each one adds to the one before it.
+| | Chapter 02 | Chapter 03 |
+| --- | --- | --- |
+| Protocol to DevOps Agent | MCP: a tool call | A2A: task delegation |
+| Who owns the loop | Your orchestrator | DevOps Agent |
+| Your own knowledge | Mocked logs, read by your orchestrator | A specialist agent, called by DevOps Agent |
 
 ## Chapter 01: a simple Strands harness
 
 Chapter 01 is the smallest harness that is still a harness: one Strands agent, two tools, SigV4
 authentication and a session state that you can read. Each `cli.py` run is one runtime session, and
 each session gets its own microVM, so the notes that one session saves are on a disk that no other
-session can read.
+session can read. There is no Amazon Cognito: you call the agent with your own AWS credentials.
 
-To learn the chapter, read these files in order:
+![One prompt, round trip: cli.py signs with SigV4, IAM checks InvokeAgentRuntime, the AgentCore Runtime microVM runs agent.py and the Strands agent, which calls Claude Sonnet 5 on Amazon Bedrock, and the reply streams back. Session lifecycle: active, idle, stopped, next invoke](01-simple-strands-harness/images/prompt-flow.png)
 
-1. [README.md](01-simple-strands-harness/README.md) explains why the agent sits behind an AWS API
-   and not on a remote box with a coding CLI.
-2. [architecture.md](01-simple-strands-harness/architecture.md) explains the design, with diagrams.
-3. [agent.py](01-simple-strands-harness/agent.py) is the agent, its tools and its entrypoint.
-
-To run the chapter, use these commands:
+[architecture.md](01-simple-strands-harness/architecture.md) explains what a harness is, what Strands
+gives you, how the harness runs on AgentCore Runtime, and why it sits behind an AWS API.
 
 ```bash
 cd 01-simple-strands-harness
 uv sync
 uv run deploy.py         # deploy the SimpleStrandsHarness stack, about a minute
-uv run cli.py            # chat, then /history, /state, or exit
 uv run test.py           # check the loop, the tools, the session disk and the history
+uv run cli.py            # chat, then /history, /state, or exit
 npx aws-cdk destroy      # remove the stack
+```
+
+`/history` prints the message history that the runtime holds for the session, with every tool call
+and result. `/state` adds the tool list, the loop cycle count, the token count and the notes on the
+session disk. Your terminal keeps no copy; both commands read the runtime.
+
+Every deploy also prints two commands, `InvokeCommand` (AWS CLI 2.31 or later) and
+`InvokeCommandBoto3`, with the runtime ARN filled in. Paste either one to see the runtime answer
+without `cli.py`. To print them again, read the stack outputs:
+
+```bash
+aws cloudformation describe-stacks --stack-name SimpleStrandsHarness \
+  --query 'Stacks[0].Outputs[*].[OutputKey,OutputValue]' --output text
 ```
 
 ## Chapter 02: the DevOps harness
@@ -69,31 +105,57 @@ the decision tree:
 3. Code, not a model, picks the decision (`no_change`, `apply`, `apply_with_conditions` or
    `escalate`) and writes the final answer.
 
-The private logs are mocked in `logs_mcp.py`, so no extra AWS service is deployed for them.
+![One question, one graph run: cli.py invokes the AgentCore Runtime with SigV4. In the microVM the orchestrator, Claude Sonnet 5, reads mocked logs through logs_mcp.py and calls the AWS DevOps Agent over remote MCP. A proposed fix goes to security_review, Claude Opus 5.5, which can reject once. decide() picks the decision and final_response() streams back](02-devops-harness/images/graph.png)
 
-To learn the chapter, read these files in order:
+[architecture.md](02-devops-harness/architecture.md) explains the graph, the SigV4 identities and the
+IAM grants, and walks through the code. The private logs are mocked in `logs_mcp.py`, so no extra AWS
+service is deployed for them.
 
-1. [README.md](02-devops-harness/README.md) explains the three agents, the Agent Space settings and
-   the known limits.
-2. [architecture.md](02-devops-harness/architecture.md) explains the graph, the SigV4 identities and
-   the IAM grants, and walks through the code.
-3. [agent.py](02-devops-harness/agent.py) is the graph, and
-   [logs_mcp.py](02-devops-harness/logs_mcp.py) is the mocked logs server.
+To run the chapter, point it at an Agent Space. Copy `devops.env.example` to `devops.env`, which is
+not committed, and set `AGENT_SPACE_ID` to the id or the name of the Agent Space. To list them, run
+`aws devops-agent list-agent-spaces --region us-east-1`. If the Agent Space is not in `us-east-1`, also
+set `DEVOPS_AGENT_REGION`.
 
-To run the chapter, you need an AWS DevOps Agent Space. Copy `devops.env.example` to `devops.env`
-and set `AGENT_SPACE_ID` to the id or the name of your Agent Space. Then use these commands:
+If you have no Agent Space, create chapter 03's first. This deploys only the Agent Space and its two
+roles, in `us-east-1`, and prints its `AgentSpaceId`. Chapter 03 reuses the same stack later, so
+chapter 02's investigations can then call chapter 03's specialist too.
+
+```bash
+(cd 03-devops-agent-roundtrip && uv sync && npx aws-cdk deploy COP404-AgentSpace)
+```
 
 ```bash
 cd 02-devops-harness
 cp devops.env.example devops.env    # then set AGENT_SPACE_ID
 uv sync
 uv run deploy.py                    # deploy the DevOpsHarness stack
-uv run cli.py                       # type a question at the > prompt
+uv run cli.py                       # type a question at the > prompt, /state, or exit
 npx aws-cdk destroy                 # remove the stack
 ```
 
-`cli.py` prints each graph step, each tool call and the decision, then the final answer. A DevOps
-Agent investigation takes 5 to 8 minutes, so one question takes about 10 minutes.
+The Agent Space id is part of the deployed runtime and its IAM grant, so after you change
+`devops.env`, run `uv run deploy.py` again. `cli.py` prints each graph step, each tool call and the
+decision, then the final answer:
+
+```text
+[orchestrator]
+  -> devops_investigate
+  -> logs_recent_errors
+  -> devops_get_task
+  -> devops_list_journal_records
+[security_review]
+
+[decision] apply_with_conditions
+```
+
+A DevOps Agent investigation takes 5 to 8 minutes, so one question takes about 10 minutes.
+
+To run the graph without a deploy, start `uv run agent.py` and post to it on port 8080. It needs your
+AWS credentials and, for the DevOps Agent, the Agent Space id (not its name) in `AGENT_SPACE_ID`:
+
+```bash
+curl -s localhost:8080/invocations -d '{"prompt": "Checkout customers are seeing errors. Why?"}'
+```
 
 ## Chapter 03: the DevOps Agent round trip
 
@@ -106,137 +168,70 @@ orchestrator keeps the reasoning loop. Chapter 03 hands the loop over:
    AgentCore Runtime and registered with the Agent Space. The specialist knows what no AWS API
    knows: owners, on-call, promotion order, change freezes and the rollback rule.
 
-The chapter also creates an Agent Space, `COP404-AgentSpace`, with the two IAM roles it needs, so
-an empty account can run chapter 02 too. Its stacks deploy to `us-east-1` by default. Set
-`COP404_REGION=us-west-2` to use the other Region that has both DevOps Agent and AgentCore.
+![One round trip, A2A both ways: orchestrator.py gets the DevOps Agent card and sends message:send with tenant investigation. AWS DevOps Agent owns the loop, reads your AWS account through the Agent Space role, and calls the registered specialist on AgentCore Runtime over A2A, signed as bedrock-agentcore. The specialist returns the owner, the freeze and the approver, and the task completes with the answer](03-devops-agent-roundtrip/images/roundtrip.png)
 
-To learn the chapter, read these files in order:
+[architecture.md](03-devops-agent-roundtrip/architecture.md) explains MCP versus A2A, each request in
+the round trip, the IAM roles, the known limits and the details that fail at runtime.
 
-1. [README.md](03-devops-agent-roundtrip/README.md) explains MCP versus A2A, the specialist, the
-   known limits and the details that fail at runtime.
-2. [architecture.md](03-devops-agent-roundtrip/architecture.md) explains what happens during a
-   round trip.
-3. [specialist/agent.py](03-devops-agent-roundtrip/specialist/agent.py) is the specialist, and
-   [orchestrator.py](03-devops-agent-roundtrip/orchestrator.py) with
-   [a2a_delegate.py](03-devops-agent-roundtrip/a2a_delegate.py) is the orchestrator.
-
-To run the chapter, use these commands:
+The chapter deploys two stacks: `COP404-AgentSpace`, an Agent Space with the two IAM roles it needs,
+and `COP404-Specialist`, the specialist's runtime and the role DevOps Agent assumes to call it. If you
+created `COP404-AgentSpace` for chapter 02, `deploy.py` reuses it, and chapter 02's investigations
+call the specialist as well.
 
 ```bash
 cd 03-devops-agent-roundtrip
 uv sync
-uv run deploy.py           # deploy COP404-AgentSpace and COP404-Specialist, write roundtrip.env
+uv run deploy.py           # deploy both stacks, then write roundtrip.env
 source roundtrip.env
 uv run register.py         # once: register the specialist with the Agent Space
 uv run test.py             # four checks: space, runtime, card, registration
 uv run cli.py --chat       # a quick check: DevOps Agent answers at once and calls the specialist
 uv run orchestrator.py     # the round trip, 10 to 15 minutes
-npx aws-cdk destroy --all  # remove the stacks
+npx aws-cdk destroy --all  # remove both stacks; remove chapter 02 first if it uses this Agent Space
 ```
 
-Run `register.py` only once. A second run registers a second remote agent with the same name. If
-`test.py` already reports a registered remote agent, skip it.
+Run `register.py` only once. A second run registers a second remote agent, which DevOps Agent then
+lists twice. If `test.py` already reports a registered remote agent, skip it. Run it again only when
+the runtime ARN, the invoke role or the signing service changes.
 
-## Run all three chapters for the A2A demo
+`orchestrator.py` takes these flags:
 
-The three chapters build one on-call responder three ways: a simple harness (01), your own
-orchestrator that calls the DevOps Agent over MCP (02), and a hand-off to the DevOps Agent over
-A2A, with your specialist called back over A2A (03). To demo them together, share one Agent Space
-between chapters 02 and 03. Chapter 03 creates it, so deploy chapter 03 before chapter 02.
+- `--step` waits for Enter before each turn to DevOps Agent, at a terminal only.
+- `--investigation <id>` skips turn 1 and starts the follow-ups about an investigation that already
+  finished.
+- `--thread <id>` sends the follow-ups on a chat you started in the operator web app (the id is in
+  its URL, `/chat/<id>`). The web app lists only chats that you started there, so this puts the
+  conversation on screen.
 
-1. Deploy and check chapter 01. It needs no Agent Space.
+To have every chat the orchestrator starts show in your web app chat list, deploy with
+`uv run deploy.py --chat-as <your role ARN>`. That role may then assume the Agent Space's operator
+role, and `roundtrip.env` gets `OPERATOR_ROLE_ARN`.
 
-   ```bash
-   cd 01-simple-strands-harness
-   uv sync && uv run deploy.py && uv run test.py
-   cd ..
-   ```
+`uv run cli.py` sends the question straight to DevOps Agent, with no orchestrator. To see the call to
+the specialist, list the journal of the investigation with
+`aws devops-agent list-journal-records --agent-space-id $AGENT_SPACE_ID`; it is a `tool_use` block that
+names `deployment_topology_agent`.
 
-2. Deploy chapter 03. This creates the Agent Space and the specialist and registers the
-   specialist.
+To give DevOps Agent real evidence, deploy the demo workload, `COP404-DemoWorkload`: a
+`checkout-service` on ECS in `prod-us-east-1`, broken on purpose. Run the three deploys in this order,
+because CloudFormation waits for the ECS service to be stable.
+[stacks/demo_workload.py](03-devops-agent-roundtrip/stacks/demo_workload.py) explains each step.
+`--all` does not include this stack, so it has its own destroy.
 
-   ```bash
-   cd 03-devops-agent-roundtrip
-   uv sync && uv run deploy.py
-   source roundtrip.env
-   uv run register.py         # once; skip it if test.py already finds a remote agent
-   uv run test.py
-   echo $AGENT_SPACE_ID       # chapter 02 uses this Agent Space
-   cd ..
-   ```
+```bash
+cd 03-devops-agent-roundtrip
+npx aws-cdk deploy COP404-DemoWorkload -c demo-workload=true -c pool-size=50 -c health-path=/
+npx aws-cdk deploy COP404-DemoWorkload -c demo-workload=true -c health-path=/
+npx aws-cdk deploy COP404-DemoWorkload -c demo-workload=true
+npx aws-cdk destroy COP404-DemoWorkload -c demo-workload=true   # when you finish
+```
 
-3. Optional: deploy the demo workload, so the investigations find real evidence. The stack
-   `COP404-DemoWorkload` is a `checkout-service` on ECS in `prod-us-east-1`, broken on purpose.
-   Run the three deploys in this order, because CloudFormation waits for the ECS service to be
-   stable. [stacks/demo_workload.py](03-devops-agent-roundtrip/stacks/demo_workload.py) explains
-   each step.
-
-   ```bash
-   cd 03-devops-agent-roundtrip
-   npx aws-cdk deploy COP404-DemoWorkload -c demo-workload=true -c pool-size=50 -c health-path=/
-   npx aws-cdk deploy COP404-DemoWorkload -c demo-workload=true -c health-path=/
-   npx aws-cdk deploy COP404-DemoWorkload -c demo-workload=true
-   cd ..
-   ```
-
-4. Point chapter 02 at the same Agent Space and deploy it. In `devops.env`, set
-   `AGENT_SPACE_ID` to the value from step 2, and set `DEVOPS_AGENT_REGION` to the Region of
-   chapter 03, `us-east-1` by default.
-
-   ```bash
-   cd 02-devops-harness
-   cp devops.env.example devops.env   # then set AGENT_SPACE_ID and DEVOPS_AGENT_REGION
-   uv sync && uv run deploy.py
-   cd ..
-   ```
-
-5. Run the demo. Chapter 01 opens a chat. Chapter 02 waits for a question at the `>` prompt, for
-   example the checkout incident. Chapter 03 asks its default checkout incident question:
-
-   ```bash
-   (cd 01-simple-strands-harness && uv run cli.py)       # the simple harness
-   (cd 02-devops-harness && uv run cli.py)               # MCP: your loop calls DevOps Agent
-   (cd 03-devops-agent-roundtrip && source roundtrip.env && uv run orchestrator.py)
-                                                         # A2A: DevOps Agent owns the loop
-   ```
-
-   A DevOps Agent investigation takes 5 to 12 minutes, so chapters 02 and 03 each take about
-   10 to 15 minutes a question. For a live demo, use `uv run orchestrator.py --step` to pause
-   before each turn, or `--investigation <id>` to start from an investigation that has finished.
-   `uv run cli.py --chat` in chapter 03 answers in about a minute and still shows the DevOps Agent
-   calling your specialist.
-
-6. Remove the stacks when you finish. Remove chapter 02 before chapter 03, because chapter 02
-   uses the Agent Space that chapter 03 owns. `--all` in chapter 03 does not include the demo
-   workload, so remove it on its own.
-
-   ```bash
-   (cd 02-devops-harness && npx aws-cdk destroy)
-   (cd 03-devops-agent-roundtrip && npx aws-cdk destroy COP404-DemoWorkload -c demo-workload=true)
-   (cd 03-devops-agent-roundtrip && npx aws-cdk destroy --all)
-   (cd 01-simple-strands-harness && npx aws-cdk destroy)
-   ```
-
-## Prerequisites
-
-You need these items for every chapter:
-
-1. [uv](https://docs.astral.sh/uv/) and Node.js for `npx`.
-2. AWS credentials and a US Region in your environment or `~/.aws`. A chapter deploys to whichever
-   account and Region those credentials point to. The examples use `us-west-2`. Chapter 03
-   deploys to `us-east-1` unless you set `COP404_REGION`.
-3. A CDK bootstrap in that account and Region. Run `npx aws-cdk bootstrap` once, from any chapter
-   folder.
-4. Amazon Bedrock model access in that Region. Every chapter uses Claude Sonnet 5 through the
-   `us.anthropic.claude-sonnet-5` inference profile. Chapter 02 also uses Claude Opus 5.5 through
-   `us.anthropic.claude-opus-5-5`.
-5. For chapter 02, an AWS DevOps Agent Space. Chapter 03 creates one, or you can use one that you
-   already have. Without one, the chapter 02 orchestrator runs without the DevOps Agent tools.
-6. For chapter 03, permission to create an Agent Space, and to register a remote agent with the
-   DevOps Agent and associate it with the Agent Space.
+## Clean up
 
 Each chapter deploys its own stacks, so you can run one chapter without the others. Remove a stack
-when you finish with it, because a deployed runtime keeps its IAM role and logs.
+when you finish with it, because a deployed runtime keeps its IAM role and logs. Run each chapter's
+destroy command from its folder, and remove chapter 02 before chapter 03's `COP404-AgentSpace` if
+chapter 02 uses it.
 
 ## Security
 

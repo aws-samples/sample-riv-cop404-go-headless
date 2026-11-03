@@ -1,0 +1,45 @@
+<svg font-family="Helvetica, Arial, sans-serif" viewBox="0 0 912 252" xmlns="http://www.w3.org/2000/svg" role="img">
+<defs><marker id="a1-d" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#232F3E"/></marker></defs>
+<text x="16.0" y="14.0" font-size="8.5" fill="#6b7a90" text-anchor="start" font-weight="700">ONE COMMAND: npx aws-cdk deploy</text>
+<text x="896.0" y="14.0" font-size="8.5" fill="#6b7a90" text-anchor="end" font-weight="normal">your machine, then AWS</text>
+<rect x="16.0" y="46.0" width="135.0" height="50.0" rx="5" fill="#232F3E" stroke="#232F3E" stroke-width="1.2"/>
+<text x="83.5" y="68.0" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="600" font-family="SFMono-Regular, Menlo, Consolas, monospace">agent.py</text>
+<text x="83.5" y="82.0" font-size="8.5" fill="#c9d2de" text-anchor="middle" font-weight="normal">one agent, two tools</text>
+<rect x="165.0" y="46.0" width="135.0" height="50.0" rx="5" fill="#232F3E" stroke="#232F3E" stroke-width="1.2"/>
+<text x="232.5" y="68.0" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="600" font-family="SFMono-Regular, Menlo, Consolas, monospace">deploy.py stage()</text>
+<text x="232.5" y="82.0" font-size="8.5" fill="#c9d2de" text-anchor="middle" font-weight="normal">uv export, uv pip install</text>
+<rect x="314.0" y="46.0" width="135.0" height="50.0" rx="5" fill="#f8f9fb" stroke="#dfe1e6" stroke-width="1.2"/>
+<text x="381.5" y="68.0" font-size="10" fill="#1a1a2e" text-anchor="middle" font-weight="600" font-family="SFMono-Regular, Menlo, Consolas, monospace">.build/</text>
+<text x="381.5" y="82.0" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">arm64 wheels + agent.py</text>
+<rect x="463.0" y="46.0" width="135.0" height="50.0" rx="5" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1.2"/>
+<text x="530.5" y="68.0" font-size="10" fill="#1a1a2e" text-anchor="middle" font-weight="600">asset zip in S3</text>
+<text x="530.5" y="82.0" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">cdk bootstrap bucket</text>
+<rect x="612.0" y="46.0" width="135.0" height="50.0" rx="5" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1.2"/>
+<text x="679.5" y="68.0" font-size="10" fill="#1a1a2e" text-anchor="middle" font-weight="600">CloudFormation</text>
+<text x="679.5" y="82.0" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">SimpleStrandsHarness</text>
+<rect x="761.0" y="46.0" width="135.0" height="50.0" rx="5" fill="#FF9900" stroke="#FF9900" stroke-width="1.2"/>
+<text x="828.5" y="68.0" font-size="10" fill="#232F3E" text-anchor="middle" font-weight="600">AgentCore Runtime</text>
+<text x="828.5" y="82.0" font-size="8.5" fill="#4a3200" text-anchor="middle" font-weight="normal">simple_strands_harness</text>
+<line x1="151.0" y1="71.0" x2="163.0" y2="71.0" stroke="#232F3E" stroke-width="1.4" marker-end="url(#a1-d)"/>
+<line x1="300.0" y1="71.0" x2="312.0" y2="71.0" stroke="#232F3E" stroke-width="1.4" marker-end="url(#a1-d)"/>
+<line x1="449.0" y1="71.0" x2="461.0" y2="71.0" stroke="#232F3E" stroke-width="1.4" marker-end="url(#a1-d)"/>
+<line x1="598.0" y1="71.0" x2="610.0" y2="71.0" stroke="#232F3E" stroke-width="1.4" marker-end="url(#a1-d)"/>
+<line x1="747.0" y1="71.0" x2="759.0" y2="71.0" stroke="#232F3E" stroke-width="1.4" marker-end="url(#a1-d)"/>
+<text x="16.0" y="112.0" font-size="8" fill="#6b7a90" text-anchor="start" font-weight="700">THE TWO RESOURCES IN THE STACK</text>
+<rect x="16.0" y="122.0" width="430.0" height="116.0" rx="8" fill="#ffffff" stroke="#dfe1e6" stroke-width="1.2"/>
+<text x="32.0" y="142.0" font-size="10" fill="#1a1a2e" text-anchor="start" font-weight="700">AWS::IAM::Role, the execution role</text>
+<text x="32.0" y="160.0" font-size="8.5" fill="#44546f" text-anchor="start" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">bedrock:InvokeModel on one model only</text>
+<text x="32.0" y="174.0" font-size="8.5" fill="#44546f" text-anchor="start" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">logs:CreateLogStream, logs:PutLogEvents</text>
+<text x="32.0" y="188.0" font-size="8.5" fill="#44546f" text-anchor="start" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">xray:PutTraceSegments, cloudwatch:PutMetricData</text>
+<text x="32.0" y="202.0" font-size="8.5" fill="#44546f" text-anchor="start" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">bedrock-agentcore:GetWorkloadAccessToken</text>
+<text x="32.0" y="216.0" font-size="8.5" fill="#44546f" text-anchor="start" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">s3:GetObject on the asset zip</text>
+<text x="32.0" y="231.0" font-size="8" fill="#6b7a90" text-anchor="start" font-weight="normal">CDK adds every line except the Bedrock one</text>
+<rect x="466.0" y="122.0" width="430.0" height="116.0" rx="8" fill="#ffffff" stroke="#dfe1e6" stroke-width="1.2"/>
+<text x="482.0" y="142.0" font-size="10" fill="#1a1a2e" text-anchor="start" font-weight="700">AWS::BedrockAgentCore::Runtime</text>
+<text x="482.0" y="160.0" font-size="8.5" fill="#44546f" text-anchor="start" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">AgentRuntimeName: simple_strands_harness</text>
+<text x="482.0" y="174.0" font-size="8.5" fill="#44546f" text-anchor="start" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">Runtime: PYTHON_3_12, EntryPoint: agent.py</text>
+<text x="482.0" y="188.0" font-size="8.5" fill="#44546f" text-anchor="start" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">ProtocolConfiguration: HTTP</text>
+<text x="482.0" y="202.0" font-size="8.5" fill="#44546f" text-anchor="start" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">NetworkConfiguration: PUBLIC</text>
+<text x="482.0" y="216.0" font-size="8.5" fill="#44546f" text-anchor="start" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">inbound auth: AWS IAM SigV4</text>
+<text x="482.0" y="231.0" font-size="8" fill="#6b7a90" text-anchor="start" font-weight="normal">SigV4 is the runtime default, so no auth code is written</text>
+</svg>

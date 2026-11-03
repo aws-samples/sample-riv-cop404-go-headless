@@ -1,0 +1,57 @@
+<svg font-family="Helvetica, Arial, sans-serif" viewBox="0 0 912 286" xmlns="http://www.w3.org/2000/svg" role="img">
+<defs><marker id="a2-d" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#232F3E"/></marker><marker id="a2-o" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#FF9900"/></marker></defs>
+<text x="16.0" y="14.0" font-size="8.5" fill="#6b7a90" text-anchor="start" font-weight="700">ONE PROMPT, ROUND TRIP</text>
+<rect x="16.0" y="34.0" width="150.0" height="92.0" rx="8" fill="#f8f9fb" stroke="#dfe1e6" stroke-width="1.2"/>
+<text x="91.0" y="50.0" font-size="9.5" fill="#1a1a2e" text-anchor="middle" font-weight="700">your terminal</text>
+<rect x="28.0" y="58.0" width="126.0" height="28.0" rx="5" fill="#232F3E" stroke="#232F3E" stroke-width="1.2"/>
+<text x="91.0" y="76.0" font-size="10" fill="#ffffff" text-anchor="middle" font-weight="600" font-family="SFMono-Regular, Menlo, Consolas, monospace">uv run cli.py</text>
+<text x="91.0" y="101.0" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">boto3 signs with SigV4</text>
+<text x="91.0" y="114.0" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">keys from ~/.aws or env</text>
+<rect x="198.0" y="56.0" width="96.0" height="56.0" rx="5" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1.2"/>
+<text x="246.0" y="79.0" font-size="9.5" fill="#1a1a2e" text-anchor="middle" font-weight="700">IAM check</text>
+<text x="246.0" y="92.0" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">InvokeAgent</text>
+<text x="246.0" y="103.0" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">Runtime</text>
+<rect x="326.0" y="34.0" width="380.0" height="120.0" rx="8" fill="#ffffff" stroke="#232F3E" stroke-width="1.4"/>
+<text x="340.0" y="50.0" font-size="9.5" fill="#1a1a2e" text-anchor="start" font-weight="700">AgentCore Runtime: one microVM per runtimeSessionId</text>
+<rect x="338.0" y="60.0" width="112.0" height="52.0" rx="5" fill="#f8f9fb" stroke="#dfe1e6" stroke-width="1.2"/>
+<text x="394.0" y="80.0" font-size="9.5" fill="#1a1a2e" text-anchor="middle" font-weight="600">HTTP on :8080</text>
+<text x="394.0" y="93.0" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">/invocations</text>
+<text x="394.0" y="105.0" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">/ping</text>
+<rect x="462.0" y="60.0" width="112.0" height="52.0" rx="5" fill="#f8f9fb" stroke="#dfe1e6" stroke-width="1.2"/>
+<text x="518.0" y="80.0" font-size="9.5" fill="#1a1a2e" text-anchor="middle" font-weight="600" font-family="SFMono-Regular, Menlo, Consolas, monospace">agent.py</text>
+<text x="518.0" y="93.0" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">BedrockAgentCoreApp</text>
+<text x="518.0" y="105.0" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">@app.entrypoint</text>
+<rect x="586.0" y="60.0" width="108.0" height="52.0" rx="5" fill="#FF9900" stroke="#FF9900" stroke-width="1.2"/>
+<text x="640.0" y="80.0" font-size="9.5" fill="#232F3E" text-anchor="middle" font-weight="600">Strands Agent</text>
+<text x="640.0" y="93.0" font-size="8.5" fill="#4a3200" text-anchor="middle" font-weight="normal">stream_async</text>
+<text x="640.0" y="105.0" font-size="8.5" fill="#4a3200" text-anchor="middle" font-weight="normal">holds the history</text>
+<text x="340.0" y="145.0" font-size="8" fill="#6b7a90" text-anchor="start" font-weight="normal">the microVM has its own CPU, memory and file system, and is wiped when the session stops</text>
+<rect x="738.0" y="56.0" width="158.0" height="56.0" rx="5" fill="#e6f0ff" stroke="#b3d4ff" stroke-width="1.2"/>
+<text x="817.0" y="76.0" font-size="9.5" fill="#1a1a2e" text-anchor="middle" font-weight="700">Amazon Bedrock</text>
+<text x="817.0" y="102.0" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal" font-family="SFMono-Regular, Menlo, Consolas, monospace">claude-sonnet-5</text>
+<line x1="166.0" y1="84.0" x2="196.0" y2="84.0" stroke="#232F3E" stroke-width="1.4" marker-end="url(#a2-d)"/>
+<line x1="294.0" y1="84.0" x2="324.0" y2="84.0" stroke="#232F3E" stroke-width="1.4" marker-end="url(#a2-d)"/>
+<line x1="450.0" y1="86.0" x2="460.0" y2="86.0" stroke="#232F3E" stroke-width="1.4" marker-end="url(#a2-d)"/>
+<line x1="574.0" y1="86.0" x2="584.0" y2="86.0" stroke="#232F3E" stroke-width="1.4" marker-end="url(#a2-d)"/>
+<line x1="706.0" y1="84.0" x2="736.0" y2="84.0" stroke="#232F3E" stroke-width="1.4" marker-end="url(#a2-d)"/>
+<path d="M817 114 V 172 H 91 V 130" fill="none" stroke="#FF9900" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#a2-o)"/>
+<rect x="300.0" y="165.0" width="320.0" height="14.0" rx="2" fill="#ffffff" stroke="none"/>
+<text x="460.0" y="175.0" font-size="8.5" fill="#9a5b00" text-anchor="middle" font-weight="600">the reply streams back as data: lines on one HTTPS connection</text>
+<text x="16.0" y="202.0" font-size="8" fill="#6b7a90" text-anchor="start" font-weight="700">SESSION LIFECYCLE, ONE runtimeSessionId</text>
+<rect x="16.0" y="212.0" width="200.0" height="44.0" rx="5" fill="#e3fcef" stroke="#1e7e34" stroke-width="1.2"/>
+<text x="116.0" y="232.0" font-size="9.5" fill="#1a1a2e" text-anchor="middle" font-weight="700">Active</text>
+<text x="116.0" y="245.0" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">an invoke is in flight</text>
+<rect x="248.0" y="212.0" width="200.0" height="44.0" rx="5" fill="#fffae6" stroke="#ff991f" stroke-width="1.2"/>
+<text x="348.0" y="232.0" font-size="9.5" fill="#1a1a2e" text-anchor="middle" font-weight="700">Idle</text>
+<text x="348.0" y="245.0" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">15 minutes by default</text>
+<rect x="480.0" y="212.0" width="200.0" height="44.0" rx="5" fill="#ffebe6" stroke="#de350b" stroke-width="1.2"/>
+<text x="580.0" y="232.0" font-size="9.5" fill="#1a1a2e" text-anchor="middle" font-weight="700">Stopped</text>
+<text x="580.0" y="245.0" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">microVM ends, memory wiped</text>
+<rect x="712.0" y="212.0" width="184.0" height="44.0" rx="5" fill="#f8f9fb" stroke="#dfe1e6" stroke-width="1.2"/>
+<text x="804.0" y="232.0" font-size="9.5" fill="#1a1a2e" text-anchor="middle" font-weight="700">next invoke</text>
+<text x="804.0" y="245.0" font-size="8.5" fill="#44546f" text-anchor="middle" font-weight="normal">new microVM, no history</text>
+<line x1="216.0" y1="234.0" x2="246.0" y2="234.0" stroke="#232F3E" stroke-width="1.4" marker-end="url(#a2-d)"/>
+<line x1="448.0" y1="234.0" x2="478.0" y2="234.0" stroke="#232F3E" stroke-width="1.4" marker-end="url(#a2-d)"/>
+<line x1="680.0" y1="234.0" x2="710.0" y2="234.0" stroke="#232F3E" stroke-width="1.4" marker-end="url(#a2-d)"/>
+<text x="16.0" y="274.0" font-size="8" fill="#6b7a90" text-anchor="start" font-weight="normal">A session also stops at the maximum compute lifetime, 8 hours by default. The session id stays valid, but the conversation is gone.</text>
+</svg>
