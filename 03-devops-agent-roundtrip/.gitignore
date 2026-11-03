@@ -1,0 +1,9 @@
+roundtrip.env
+cdk-outputs.json
+cdk.out/
+build/
+.venv/
+__pycache__/
+*.pyc
+
+cdk.context.json

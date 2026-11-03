@@ -1,0 +1,4 @@
+bedrock-agentcore>=0.1.0
+strands-agents[a2a]>=1.0.0
+strands-agents-tools>=0.1.0
+uvicorn>=0.34.0
